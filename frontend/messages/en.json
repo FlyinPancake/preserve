@@ -1,0 +1,50 @@
+{
+  "app_name": "Preserve",
+
+  "welcome_title": "Welcome to Preserve",
+  "welcome_description": "Pick a household to get started, or create a new one.",
+  "create_household": "Create Household",
+  "new_household": "New household...",
+
+  "create_household_title": "Create a Household",
+  "create_household_description": "A household groups your locations and items together.",
+  "household_name_placeholder": "e.g. Home, Lake House",
+
+  "add_item_title": "Add Item",
+  "add_item_description": "Add a new item to one of your locations.",
+  "add_item_button": "Add Item",
+
+  "create_location_title": "Create a Location",
+  "create_location_description": "Add a location first (e.g. Fridge, Freezer, Pantry), then you can add items to it.",
+  "new_location": "+ New location...",
+  "location_name_placeholder": "e.g. Main Fridge",
+  "new_location_placeholder": "e.g. Garage Freezer",
+  "select_location": "Select a location",
+
+  "label_location": "Location",
+  "label_name": "Name",
+  "label_quantity": "Quantity",
+  "label_unit": "Unit",
+  "label_notes": "Notes",
+
+  "placeholder_name": "e.g. Whole Milk",
+  "placeholder_quantity": "e.g. 2",
+  "placeholder_unit": "e.g. lbs",
+  "placeholder_notes": "Optional notes...",
+  "search_placeholder": "Search your kitchen...",
+
+  "button_add": "Add",
+  "button_cancel": "Cancel",
+  "button_create": "Create",
+
+  "unnamed_item": "Unnamed item",
+  "no_items_yet": "No items yet",
+  "no_locations_yet": "No locations yet. Create one to get started!",
+
+  "loading": "Loading...",
+  "loading_items": "Loading items...",
+  "loading_locations": "Loading locations...",
+
+  "location_count": "{count} locations",
+  "item_count": "{count} items"
+}

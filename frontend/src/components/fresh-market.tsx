@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LocaleSelector } from "@/components/locale-selector";
 import { ThemeSelector } from "@/components/theme-selector";
 import { $api } from "@/lib/api/client";
 import type { components } from "@/lib/api/types.gen";
@@ -42,6 +43,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { useState } from "react";
+import * as m from "@/paraglide/messages/_index.js";
 
 type Household = components["schemas"]["Household"];
 type Location = components["schemas"]["Location"];
@@ -77,9 +79,9 @@ function HouseholdPicker() {
     <div className="flex min-h-svh items-center justify-center bg-background">
       <div className="mx-4 w-full max-w-sm text-center">
         <span className="text-4xl">🏠</span>
-        <h1 className="mt-4 font-heading text-2xl font-bold tracking-tight">Welcome to Preserve</h1>
+        <h1 className="mt-4 font-heading text-2xl font-bold tracking-tight">{m.welcome_title()}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Pick a household to get started, or create a new one.
+          {m.welcome_description()}
         </p>
 
         {households && households.length > 0 && (
@@ -100,7 +102,7 @@ function HouseholdPicker() {
 
         <Button className="mt-4 w-full" onClick={() => setShowCreate(true)}>
           <Plus className="size-4" />
-          Create Household
+          {m.create_household()}
         </Button>
 
         <CreateHouseholdDialog open={showCreate} onOpenChange={setShowCreate} />
@@ -143,28 +145,28 @@ function CreateHouseholdDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create a Household</DialogTitle>
+            <DialogTitle>{m.create_household_title()}</DialogTitle>
             <DialogDescription>
-              A household groups your locations and items together.
+              {m.create_household_description()}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
-            <Label>Name</Label>
+            <Label>{m.label_name()}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Home, Lake House"
+              placeholder={m.household_name_placeholder()}
               autoFocus
             />
           </div>
 
           <DialogFooter className="mt-6">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {m.button_cancel()}
             </Button>
             <Button type="submit" disabled={createHousehold.isPending || !name.trim()}>
-              {createHousehold.isPending ? <Loader2 className="size-4 animate-spin" /> : "Create"}
+              {createHousehold.isPending ? <Loader2 className="size-4 animate-spin" /> : m.button_create()}
             </Button>
           </DialogFooter>
         </form>
@@ -217,7 +219,7 @@ function HouseholdSwitcher({ current }: { current: Household }) {
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Plus className="size-3.5 shrink-0" />
-            New household...
+            {m.new_household()}
           </button>
         </PopoverContent>
       </Popover>
@@ -269,7 +271,6 @@ function AddItemDialog({
       { body: { name: newLocationName.trim() } },
       {
         onSuccess: (data) => {
-          // Link new location to the current household
           linkLocation.mutate(
             { params: { path: { household_id: householdId, location_id: data.id } } },
             {
@@ -312,19 +313,19 @@ function AddItemDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Add Item</DialogTitle>
-            <DialogDescription>Add a new item to one of your locations.</DialogDescription>
+            <DialogTitle>{m.add_item_title()}</DialogTitle>
+            <DialogDescription>{m.add_item_description()}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Location</Label>
+              <Label>{m.label_location()}</Label>
               {creatingLocation ? (
                 <div className="flex gap-2">
                   <Input
                     value={newLocationName}
                     onChange={(e) => setNewLocationName(e.target.value)}
-                    placeholder="e.g. Garage Freezer"
+                    placeholder={m.new_location_placeholder()}
                     autoFocus
                     onKeyDown={(e) => { if (e.key === "Escape") setCreatingLocation(false); }}
                     className="flex-1"
@@ -335,7 +336,7 @@ function AddItemDialog({
                     onClick={handleCreateLocation}
                     disabled={createLocation.isPending || linkLocation.isPending || !newLocationName.trim()}
                   >
-                    {(createLocation.isPending || linkLocation.isPending) ? <Loader2 className="size-4 animate-spin" /> : "Add"}
+                    {(createLocation.isPending || linkLocation.isPending) ? <Loader2 className="size-4 animate-spin" /> : m.button_add()}
                   </Button>
                   <Button
                     type="button"
@@ -343,69 +344,69 @@ function AddItemDialog({
                     size="sm"
                     onClick={() => setCreatingLocation(false)}
                   >
-                    Cancel
+                    {m.button_cancel()}
                   </Button>
                 </div>
               ) : (
                 <Select value={locationId} onValueChange={handleLocationChange}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select a location" />
+                    <SelectValue placeholder={m.select_location()} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((loc) => (
                       <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
                     ))}
                     <SelectSeparator />
-                    <SelectItem value="__new__">+ New location...</SelectItem>
+                    <SelectItem value="__new__">{m.new_location()}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>Name</Label>
+              <Label>{m.label_name()}</Label>
               <Input
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                placeholder="e.g. Whole Milk"
+                placeholder={m.placeholder_name()}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Quantity</Label>
+                <Label>{m.label_quantity()}</Label>
                 <Input
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  placeholder="e.g. 2"
+                  placeholder={m.placeholder_quantity()}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Unit</Label>
+                <Label>{m.label_unit()}</Label>
                 <Input
                   value={quantityUnit}
                   onChange={(e) => setQuantityUnit(e.target.value)}
-                  placeholder="e.g. lbs"
+                  placeholder={m.placeholder_unit()}
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label>Notes</Label>
+              <Label>{m.label_notes()}</Label>
               <Input
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Optional notes..."
+                placeholder={m.placeholder_notes()}
               />
             </div>
           </div>
 
           <DialogFooter className="mt-6">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {m.button_cancel()}
             </Button>
             <Button type="submit" disabled={createItem.isPending}>
-              {createItem.isPending ? <Loader2 className="size-4 animate-spin" /> : "Add Item"}
+              {createItem.isPending ? <Loader2 className="size-4 animate-spin" /> : m.add_item_button()}
             </Button>
           </DialogFooter>
         </form>
@@ -458,28 +459,28 @@ function AddLocationDialog({
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create a Location</DialogTitle>
+            <DialogTitle>{m.create_location_title()}</DialogTitle>
             <DialogDescription>
-              Add a location first (e.g. Fridge, Freezer, Pantry), then you can add items to it.
+              {m.create_location_description()}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2">
-            <Label>Name</Label>
+            <Label>{m.label_name()}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Main Fridge"
+              placeholder={m.location_name_placeholder()}
               autoFocus
             />
           </div>
 
           <DialogFooter className="mt-6">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {m.button_cancel()}
             </Button>
             <Button type="submit" disabled={isPending || !name.trim()}>
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : "Create"}
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : m.button_create()}
             </Button>
           </DialogFooter>
         </form>
@@ -506,7 +507,7 @@ function ItemCard({ item }: { item: Item }) {
     );
   };
 
-  const displayName = item.custom_name ?? "Unnamed item";
+  const displayName = item.custom_name ?? m.unnamed_item();
   const qty = item.quantity
     ? `${item.quantity}${item.quantity_unit ? ` ${item.quantity_unit}` : ""}`
     : null;
@@ -566,7 +567,7 @@ function LocationSection({ location }: { location: Location }) {
         <div className="flex-1">
           <h3 className="font-heading text-lg font-bold">{location.name}</h3>
           <p className="text-xs text-muted-foreground">
-            {isLoading ? "Loading..." : `${items?.length ?? 0} items`}
+            {isLoading ? m.loading() : m.item_count({ count: items?.length ?? 0 })}
           </p>
         </div>
         <Button
@@ -583,7 +584,7 @@ function LocationSection({ location }: { location: Location }) {
       {isLoading ? (
         <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
-          Loading items...
+          {m.loading_items()}
         </div>
       ) : items && items.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
@@ -593,7 +594,7 @@ function LocationSection({ location }: { location: Location }) {
         </div>
       ) : (
         <p className="py-6 text-center text-sm text-muted-foreground/60">
-          No items yet
+          {m.no_items_yet()}
         </p>
       )}
     </section>
@@ -631,10 +632,11 @@ function HouseholdDashboard({ household }: { household: Household }) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">🏪</span>
-              <h1 className="font-heading text-xl font-bold tracking-tight">Preserve</h1>
+              <h1 className="font-heading text-xl font-bold tracking-tight">{m.app_name()}</h1>
             </div>
             <div className="flex items-center gap-2">
               <HouseholdSwitcher current={household} />
+              <LocaleSelector />
               <ThemeSelector />
             </div>
           </div>
@@ -645,8 +647,8 @@ function HouseholdDashboard({ household }: { household: Household }) {
             </h2>
             <p className="mt-1.5 text-sm text-muted-foreground">
               {locationsLoading
-                ? "Loading..."
-                : `${locations?.length ?? 0} locations`}
+                ? m.loading()
+                : m.location_count({ count: locations?.length ?? 0 })}
             </p>
           </div>
 
@@ -656,7 +658,7 @@ function HouseholdDashboard({ household }: { household: Household }) {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your kitchen..."
+              placeholder={m.search_placeholder()}
               className="h-11 rounded-2xl pl-10 shadow-sm"
             />
           </div>
@@ -679,7 +681,7 @@ function HouseholdDashboard({ household }: { household: Household }) {
         {locationsLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
-            Loading locations...
+            {m.loading_locations()}
           </div>
         ) : hasLocations ? (
           locations.map((location) => (
@@ -687,7 +689,7 @@ function HouseholdDashboard({ household }: { household: Household }) {
           ))
         ) : (
           <div className="py-16 text-center">
-            <p className="text-muted-foreground">No locations yet. Create one to get started!</p>
+            <p className="text-muted-foreground">{m.no_locations_yet()}</p>
           </div>
         )}
       </main>
