@@ -1,0 +1,25 @@
+[package]
+name              = "preserve-server"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+async-trait.workspace        = true
+axum.workspace               = true
+chrono.workspace             = true
+color-eyre.workspace         = true
+dotenvy.workspace            = true
+envy.workspace               = true
+problem_details.workspace    = true
+rust_decimal.workspace       = true
+sea-orm.workspace            = true
+serde.workspace              = true
+serde_json.workspace         = true
+thiserror.workspace          = true
+tokio.workspace              = true
+tracing.workspace            = true
+tracing-subscriber.workspace = true
+utoipa.workspace             = true
+utoipa-axum.workspace        = true
+utoipa-scalar.workspace      = true
+uuid.workspace               = true

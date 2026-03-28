@@ -1,0 +1,30 @@
+use crate::config::Config;
+
+mod api;
+pub(crate) mod config;
+pub(crate) mod db;
+pub(crate) mod error;
+pub(crate) mod services;
+
+#[tokio::main]
+async fn main() -> color_eyre::Result<()> {
+    color_eyre::install()?;
+
+    dotenvy::dotenv().ok();
+    let config = Config::load()?;
+
+    init_tracing();
+
+    let db = db::init(&config.database_url).await?;
+    db.get_schema_registry("preserve_server::db::entities::*")
+        .sync(&db)
+        .await?;
+
+    api::serve(&db).await?;
+
+    Ok(())
+}
+
+fn init_tracing() {
+    tracing_subscriber::fmt::init();
+}

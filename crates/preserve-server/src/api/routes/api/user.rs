@@ -1,0 +1,104 @@
+use axum::{Extension, Json, debug_handler, extract::Path};
+use sea_orm::DatabaseConnection;
+use utoipa_axum::routes;
+use uuid::Uuid;
+
+use crate::{
+    api::{
+        models::{CreateUser, UpdateUser, User},
+        routes::Router,
+    },
+    error::{ApiErrorResponses, ApiResult},
+    services,
+};
+
+pub fn router() -> Router {
+    Router::new()
+        .routes(routes!(create_user_handler))
+        .routes(routes!(get_user_handler))
+        .routes(routes!(find_user_username))
+        .routes(routes!(update_user_handler))
+}
+
+#[debug_handler]
+#[utoipa::path(
+    post,
+    path = "/",
+    request_body = CreateUser,
+    responses(
+        (status = 200, description = "User created", body = User),
+        ApiErrorResponses
+    )
+)]
+/// Create a new user
+pub async fn create_user_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Json(user): Json<CreateUser>,
+) -> ApiResult<Json<User>> {
+    services::user::create_user(&db, user)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/{user_id}",
+    responses(
+        (status = 200, description = "User found", body = User),
+        ApiErrorResponses
+    )
+)]
+/// Get a user by id
+pub async fn get_user_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(user_id): Path<Uuid>,
+) -> ApiResult<Json<User>> {
+    services::user::get_user_by_id(&db, user_id)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/username/{username}",
+    responses(
+        (status = 200, description = "User", body = User),
+        ApiErrorResponses
+    )
+)]
+/// Find a user by username
+pub async fn find_user_username(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(username): Path<String>,
+) -> ApiResult<Json<User>> {
+    services::user::get_user_by_username(&db, &username)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+#[debug_handler]
+#[utoipa::path(
+    put,
+    path = "/{user_id}",
+    request_body = UpdateUser,
+    responses(
+        (status = 200, description = "User updated", body = User),
+        ApiErrorResponses
+    )
+)]
+/// Update a user
+pub async fn update_user_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(user_id): Path<Uuid>,
+    Json(user): Json<UpdateUser>,
+) -> ApiResult<Json<User>> {
+    services::user::update_user(&db, user_id, user)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}

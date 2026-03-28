@@ -1,0 +1,21 @@
+[tasks."build-backend"]
+run     = "cargo build"
+sources = ["crates/**"]
+outputs = ["target/**"]
+
+[tasks."lint-backend"]
+run     = "cargo clippy"
+sources = ["crates/**"]
+outputs = ["target/**"]
+
+[tasks."run-backend"]
+run     = "cargo run"
+sources = ["crates/**"]
+outputs = ["target/**"]
+
+
+[tasks.dev-infra-up]
+run = "docker compose -f compose.dev.yaml up -d"
+
+[tasks.dev-infra-down]
+run = "docker compose -f compose.dev.yaml down -v"
