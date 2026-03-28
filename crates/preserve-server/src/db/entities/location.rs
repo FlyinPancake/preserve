@@ -10,6 +10,8 @@ pub struct Model {
     #[sea_orm(primary_key)]
     pub id: Uuid,
     pub name: String,
+    #[sea_orm(has_many)]
+    pub items: HasMany<super::item::Entity>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }

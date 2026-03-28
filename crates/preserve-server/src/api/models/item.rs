@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct CreateItem {
+    pub location_id: Uuid,
     pub custom_name: Option<String>,
     #[schema(value_type = String)]
     pub quantity: Option<Decimal>,
@@ -16,6 +17,7 @@ pub struct CreateItem {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct UpdateItem {
+    pub location_id: Option<Uuid>,
     pub custom_name: Option<String>,
     #[schema(value_type = String)]
     pub quantity: Option<Decimal>,
@@ -27,6 +29,7 @@ pub struct UpdateItem {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Item {
     pub id: Uuid,
+    pub location_id: Uuid,
     pub custom_name: Option<String>,
     #[schema(value_type = String)]
     pub quantity: Option<Decimal>,

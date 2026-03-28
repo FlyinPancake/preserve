@@ -13,6 +13,31 @@ run     = "cargo run"
 sources = ["crates/**"]
 outputs = ["target/**"]
 
+[tasks.dev-backend]
+run = "mise watch -r run-backend"
+
+[tasks.gen-frontend-types]
+dir     = "frontend"
+run     = "bun x openapi-typescript http://localhost:3000/docs/openapi.json --output src/lib/api/types.gen.ts"
+sources = ["target/**"]
+outputs = ["frontend/src/lib/api/types.gen.ts"]
+
+[tasks.dev-gen-types]
+run = "mise watch gen-frontend-types"
+
+[tasks.build-frontend]
+dir     = "frontend"
+run     = "bun run build"
+sources = ["frontend/**"]
+outputs = ["frontend/dist/**"]
+
+[tasks.dev-frontend]
+dir = "frontend"
+run = "bun run dev"
+
+[tasks.dev]
+depends = ["dev-backend", "dev-frontend"]
+
 
 [tasks.dev-infra-up]
 run = "docker compose -f compose.dev.yaml up -d"

@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{
-        models::{CreateLocation, Location, UpdateLocation},
+        models::{CreateLocation, Item, Location, UpdateLocation},
         routes::Router,
     },
     error::{ApiErrorResponses, ApiResult},
@@ -17,6 +17,9 @@ pub fn router() -> Router {
         .routes(routes!(create_location_handler))
         .routes(routes!(get_location_handler))
         .routes(routes!(update_location_handler))
+        .routes(routes!(list_locations_handler))
+        .routes(routes!(list_items_in_location_handler))
+        .routes(routes!(delete_location_handler))
 }
 
 #[debug_handler]
@@ -68,12 +71,71 @@ pub async fn get_location_handler(
         ApiErrorResponses
     )
 )]
+/// Update an existing location
 pub async fn update_location_handler(
     Extension(db): Extension<DatabaseConnection>,
     Path(location_id): Path<Uuid>,
     Json(location): Json<UpdateLocation>,
 ) -> ApiResult<Json<Location>> {
     services::location::update_location(&db, location_id, location)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+/// Delete a location
+#[debug_handler]
+#[utoipa::path(
+    delete,
+    path = "/{location_id}",
+    responses(
+        (status = 204, description = "Location deleted"),
+        ApiErrorResponses
+    )
+)]
+pub async fn delete_location_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(location_id): Path<Uuid>,
+) -> ApiResult<()> {
+    services::location::delete_location(&db, location_id)
+        .await
+        .map_err(Into::into)
+}
+
+/// List all locations
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/",
+    responses(
+        (status = 200, description = "Locations found", body = [Location]),
+        ApiErrorResponses
+    )
+)]
+pub async fn list_locations_handler(
+    Extension(db): Extension<DatabaseConnection>,
+) -> ApiResult<Json<Vec<Location>>> {
+    services::location::list_locations(&db)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+/// List items in a location
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/{location_id}/items",
+    responses(
+        (status = 200, description = "Items found", body = [Item]),
+        ApiErrorResponses
+    )
+)]
+pub async fn list_items_in_location_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(location_id): Path<Uuid>,
+) -> ApiResult<Json<Vec<Item>>> {
+    services::item::get_items_by_location_id(&db, location_id)
         .await
         .map(Json)
         .map_err(Into::into)

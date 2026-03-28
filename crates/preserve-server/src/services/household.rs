@@ -75,3 +75,12 @@ pub async fn update_household(
 
     Ok(model.into())
 }
+
+pub async fn list_households(db: &DatabaseConnection) -> AppResult<Vec<Household>> {
+    Ok(db::household::Entity::find()
+        .all(db)
+        .await?
+        .into_iter()
+        .map(Into::into)
+        .collect())
+}

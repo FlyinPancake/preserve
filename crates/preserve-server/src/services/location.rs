@@ -72,3 +72,22 @@ pub async fn update_location(
 
     Ok(model.into())
 }
+
+pub async fn list_locations(db: &DatabaseConnection) -> AppResult<Vec<Location>> {
+    let locations = db::location::Entity::find().all(db).await?;
+
+    Ok(locations.into_iter().map(Into::into).collect::<Vec<_>>())
+}
+
+pub async fn delete_location(db: &DatabaseConnection, location_id: Uuid) -> AppResult<()> {
+    let result = db::location::Entity::delete_by_id(location_id)
+        .exec(db)
+        .await?;
+    if result.rows_affected == 0 {
+        return Err(AppError::DbRecordNotFound {
+            record: "location".into(),
+            source: None,
+        });
+    }
+    Ok(())
+}

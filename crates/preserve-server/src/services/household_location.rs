@@ -1,7 +1,8 @@
-use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel, PaginatorTrait};
+use sea_orm::{ActiveModelTrait, EntityLoaderTrait, EntityTrait, IntoActiveModel, PaginatorTrait};
 use uuid::Uuid;
 
 use crate::{
+    api::models::Location,
     db,
     error::{AppError, AppResult},
 };
@@ -54,4 +55,21 @@ pub async fn unlink_location_from_household(
         .await?;
 
     Ok(())
+}
+
+pub async fn list_locations_for_household(
+    db: &sea_orm::DatabaseConnection,
+    household_id: Uuid,
+) -> AppResult<Vec<Location>> {
+    let household = db::household::Entity::load()
+        .filter_by_id(household_id)
+        .with(db::location::Entity)
+        .one(db)
+        .await?
+        .ok_or_else(|| AppError::DbRecordNotFound {
+            record: "household".to_string(),
+            source: None,
+        })?;
+
+    Ok(household.locations.into_iter().map(Into::into).collect())
 }

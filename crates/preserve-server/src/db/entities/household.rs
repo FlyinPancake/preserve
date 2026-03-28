@@ -13,6 +13,8 @@ pub struct Model {
     pub name: String,
     #[sea_orm(has_many, via = "user_household")]
     pub users: HasMany<super::user::Entity>,
+    #[sea_orm(has_many, via = "household_location")]
+    pub locations: HasMany<super::location::Entity>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }

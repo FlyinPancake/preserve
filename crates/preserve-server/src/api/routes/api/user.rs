@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{
-        models::{CreateUser, UpdateUser, User},
+        models::{CreateUser, Household, UpdateUser, User},
         routes::Router,
     },
     error::{ApiErrorResponses, ApiResult},
@@ -18,6 +18,7 @@ pub fn router() -> Router {
         .routes(routes!(get_user_handler))
         .routes(routes!(find_user_username))
         .routes(routes!(update_user_handler))
+        .routes(routes!(list_user_households_handler))
 }
 
 #[debug_handler]
@@ -98,6 +99,26 @@ pub async fn update_user_handler(
     Json(user): Json<UpdateUser>,
 ) -> ApiResult<Json<User>> {
     services::user::update_user(&db, user_id, user)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+/// List all households for a user
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/{user_id}/households",
+    responses(
+        (status = 200, description = "Households found", body = [Household]),
+        ApiErrorResponses
+    )
+)]
+pub async fn list_user_households_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(user_id): Path<Uuid>,
+) -> ApiResult<Json<Vec<Household>>> {
+    services::user_household::list_user_households(&db, user_id)
         .await
         .map(Json)
         .map_err(Into::into)

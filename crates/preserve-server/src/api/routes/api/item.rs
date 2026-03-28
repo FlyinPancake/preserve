@@ -17,8 +17,7 @@ pub fn router() -> Router {
         .routes(routes!(create_item_handler))
         .routes(routes!(get_item_handler))
         .routes(routes!(update_item_handler))
-        .routes(routes!(link_location_to_item_handler))
-        .routes(routes!(unlink_location_from_item_handler))
+        .routes(routes!(delete_item_handler))
 }
 
 #[debug_handler]
@@ -81,40 +80,23 @@ pub async fn update_item_handler(
         .map_err(Into::into)
 }
 
-/// Link location to item
-#[debug_handler]
-#[utoipa::path(
-    post,
-    path = "/{item_id}/locations/{location_id}",
-    responses(
-        (status = 200, description = "Location linked to item"),
-        ApiErrorResponses
-    )
-)]
-pub async fn link_location_to_item_handler(
-    Extension(db): Extension<DatabaseConnection>,
-    Path((item_id, location_id)): Path<(Uuid, Uuid)>,
-) -> ApiResult<()> {
-    services::item_location::link_location_to_item(&db, item_id, location_id)
-        .await
-        .map_err(Into::into)
-}
+// TODO return proper 204
 
-/// Unlink location from item
+/// Delete an item by its ID
 #[debug_handler]
 #[utoipa::path(
     delete,
-    path = "/{item_id}/locations/{location_id}",
+    path = "/{item_id}",
     responses(
-        (status = 200, description = "Location unlinked from item"),
+        (status = 200, description = "Item deleted"),
         ApiErrorResponses
     )
 )]
-pub async fn unlink_location_from_item_handler(
+pub async fn delete_item_handler(
     Extension(db): Extension<DatabaseConnection>,
-    Path((item_id, location_id)): Path<(Uuid, Uuid)>,
+    Path(item_id): Path<Uuid>,
 ) -> ApiResult<()> {
-    services::item_location::unlink_location_from_item(&db, item_id, location_id)
+    services::item::delete_item(&db, item_id)
         .await
         .map_err(Into::into)
 }

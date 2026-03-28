@@ -1,7 +1,4 @@
-use sea_orm::{
-    ActiveValue::{NotSet, Set},
-    entity::prelude::*,
-};
+use sea_orm::{ActiveValue::Set, entity::prelude::*};
 
 #[sea_orm::model]
 #[derive(Debug, Clone, PartialEq, Eq, DeriveEntityModel)]
@@ -16,6 +13,10 @@ pub struct Model {
     pub added_by_user_id: Option<Uuid>,
     #[sea_orm(belongs_to, from = "added_by_user_id", to = "id")]
     pub added_by_user: Option<super::user::Entity>,
+    #[sea_orm(index)]
+    pub location_id: Uuid,
+    #[sea_orm(belongs_to, from = "location_id", to = "id")]
+    pub location: HasOne<super::location::Entity>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }
@@ -25,13 +26,7 @@ impl ActiveModelBehavior for ActiveModel {
     fn new() -> Self {
         Self {
             id: Set(Uuid::now_v7()),
-            custom_name: NotSet,
-            quantity: NotSet,
-            quantity_unit: NotSet,
-            notes: NotSet,
-            added_by_user_id: NotSet,
-            created_at: NotSet,
-            updated_at: NotSet,
+            ..ActiveModelTrait::default()
         }
     }
 

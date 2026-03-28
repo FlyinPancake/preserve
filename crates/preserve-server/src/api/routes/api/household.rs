@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{
-        models::{CreateHousehold, Household, UpdateHousehold},
+        models::{CreateHousehold, Household, Location, UpdateHousehold},
         routes::Router,
     },
     error::{ApiErrorResponses, ApiResult},
@@ -15,12 +15,14 @@ use crate::{
 pub fn router() -> Router {
     Router::new()
         .routes(routes!(create_household_handler))
+        .routes(routes!(list_households_handler))
         .routes(routes!(get_household_handler))
         .routes(routes!(update_household_handler))
         .routes(routes!(link_location_to_household_handler))
         .routes(routes!(unlink_location_from_household_handler))
         .routes(routes!(link_user_to_household_handler))
         .routes(routes!(unlink_user_from_household_handler))
+        .routes(routes!(list_locations_for_household_handler))
 }
 
 #[debug_handler]
@@ -38,6 +40,25 @@ pub async fn create_household_handler(
     Json(household): Json<CreateHousehold>,
 ) -> ApiResult<Json<Household>> {
     services::household::create_household(&db, household)
+        .await
+        .map(Json)
+        .map_err(Into::into)
+}
+
+/// List all households
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/",
+    responses(
+        (status = 200, description = "Households found", body = [Household]),
+        ApiErrorResponses
+    )
+)]
+pub async fn list_households_handler(
+    Extension(db): Extension<DatabaseConnection>,
+) -> ApiResult<Json<Vec<Household>>> {
+    services::household::list_households(&db)
         .await
         .map(Json)
         .map_err(Into::into)
@@ -156,5 +177,25 @@ pub async fn unlink_user_from_household_handler(
 ) -> ApiResult<()> {
     services::user_household::unlink_user_from_household(&db, household_id, user_id)
         .await
+        .map_err(Into::into)
+}
+
+/// List locations for a household
+#[debug_handler]
+#[utoipa::path(
+    get,
+    path = "/{household_id}/locations",
+    responses(
+        (status = 200, description = "Locations listed for household", body = [Location]),
+        ApiErrorResponses
+    )
+)]
+pub async fn list_locations_for_household_handler(
+    Extension(db): Extension<DatabaseConnection>,
+    Path(household_id): Path<Uuid>,
+) -> ApiResult<Json<Vec<Location>>> {
+    services::household_location::list_locations_for_household(&db, household_id)
+        .await
+        .map(Json)
         .map_err(Into::into)
 }
