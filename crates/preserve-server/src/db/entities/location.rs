@@ -10,7 +10,7 @@ pub struct Model {
     #[sea_orm(primary_key)]
     pub id: Uuid,
     pub name: String,
-    #[sea_orm(has_many, on_delete = "cascade")]
+    #[sea_orm(has_many, on_delete = "Cascade")]
     pub items: HasMany<super::item::Entity>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,

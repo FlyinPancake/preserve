@@ -15,7 +15,7 @@ pub struct Model {
     pub added_by_user: Option<super::user::Entity>,
     #[sea_orm(index)]
     pub location_id: Uuid,
-    #[sea_orm(belongs_to, from = "location_id", to = "id")]
+    #[sea_orm(belongs_to, from = "location_id", to = "id", on_delete = "Cascade")]
     pub location: HasOne<super::location::Entity>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
