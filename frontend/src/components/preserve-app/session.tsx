@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { LogIn, LogOut, Loader2, User2 } from "lucide-react";
 
@@ -101,7 +102,26 @@ export function NamePromptDialog({ user }: { user: User }) {
   const queryClient = useQueryClient();
   const updateUser = $api.useMutation("put", "/api/user/{user_id}");
   const [open, setOpen] = useState(!user.name);
-  const [name, setName] = useState(user.name ?? "");
+
+  const form = useForm({
+    defaultValues: { name: user.name ?? "" },
+    onSubmit: ({ value }) => {
+      if (!value.name.trim()) return;
+
+      updateUser.mutate(
+        {
+          params: { path: { user_id: user.id } },
+          body: { name: value.name.trim() },
+        },
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+            setOpen(false);
+          },
+        },
+      );
+    },
+  });
 
   useEffect(() => {
     if (!user.name) {
@@ -112,28 +132,15 @@ export function NamePromptDialog({ user }: { user: User }) {
     setOpen(false);
   }, [user.name]);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-
-    updateUser.mutate(
-      {
-        params: { path: { user_id: user.id } },
-        body: { name: name.trim() },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
-          setOpen(false);
-        },
-      },
-    );
-  };
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.name_prompt_title()}</DialogTitle>
             <DialogDescription>
@@ -141,15 +148,19 @@ export function NamePromptDialog({ user }: { user: User }) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <Label>{m.label_name()}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={m.name_prompt_placeholder()}
-
-            />
-          </div>
+          <form.Field name="name">
+            {(field) => (
+              <div className="space-y-2">
+                <Label>{m.label_name()}</Label>
+                <Input
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder={m.name_prompt_placeholder()}
+                />
+              </div>
+            )}
+          </form.Field>
 
           <DialogFooter className="mt-6">
             <Button
@@ -159,16 +170,20 @@ export function NamePromptDialog({ user }: { user: User }) {
             >
               {m.name_prompt_not_now()}
             </Button>
-            <Button
-              type="submit"
-              disabled={updateUser.isPending || !name.trim()}
-            >
-              {updateUser.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                m.name_prompt_save()
+            <form.Subscribe selector={(state) => state.values.name}>
+              {(name) => (
+                <Button
+                  type="submit"
+                  disabled={updateUser.isPending || !name.trim()}
+                >
+                  {updateUser.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    m.name_prompt_save()
+                  )}
+                </Button>
               )}
-            </Button>
+            </form.Subscribe>
           </DialogFooter>
         </form>
       </DialogContent>

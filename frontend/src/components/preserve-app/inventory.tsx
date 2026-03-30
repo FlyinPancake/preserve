@@ -1,4 +1,5 @@
-import { useReducer, useState, type FormEvent, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
@@ -61,16 +62,6 @@ import {
   type User,
 } from "@/components/preserve-app/shared";
 
-interface AddItemForm {
-  creatingLocation: boolean;
-  newLocationName: string;
-  locationId: string;
-  customName: string;
-  quantity: string;
-  quantityUnit: string;
-  notes: string;
-}
-
 function AddItemDialog({
   open,
   onOpenChange,
@@ -90,72 +81,73 @@ function AddItemDialog({
     mutationFn: (name: string) => createLocationForHousehold(householdId, name),
   });
 
-  const [form, updateForm] = useReducer(
-    (prev: AddItemForm, next: Partial<AddItemForm>) => ({ ...prev, ...next }),
-    {
-      creatingLocation: false,
-      newLocationName: "",
+  const [creatingLocation, setCreatingLocation] = useState(false);
+  const [newLocationName, setNewLocationName] = useState("");
+
+  const form = useForm({
+    defaultValues: {
       locationId: defaultLocationId ?? locations[0]?.id ?? "",
       customName: "",
       quantity: "",
       quantityUnit: "",
       notes: "",
     },
-  );
+    onSubmit: ({ value }) => {
+      createItem.mutate(
+        {
+          body: {
+            location_id: value.locationId,
+            custom_name: value.customName || null,
+            quantity: value.quantity || null,
+            quantity_unit: value.quantityUnit || null,
+            notes: value.notes || null,
+          },
+        },
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/location/{location_id}/items"],
+            });
+            form.reset();
+            onOpenChange(false);
+          },
+        },
+      );
+    },
+  });
 
   const handleLocationChange = (value: string) => {
     if (value === "__new__") {
-      updateForm({ creatingLocation: true });
+      setCreatingLocation(true);
       return;
     }
-
-    updateForm({ locationId: value });
+    form.setFieldValue("locationId", value);
   };
 
   const handleCreateLocation = () => {
-    if (!form.newLocationName.trim()) return;
+    if (!newLocationName.trim()) return;
 
-    createLocation.mutate(form.newLocationName.trim(), {
+    createLocation.mutate(newLocationName.trim(), {
       onSuccess: (data) => {
         void queryClient.invalidateQueries({
           queryKey: ["get", "/api/household/{household_id}/locations"],
         });
-        updateForm({
-          locationId: data.id,
-          creatingLocation: false,
-          newLocationName: "",
-        });
+        form.setFieldValue("locationId", data.id);
+        setCreatingLocation(false);
+        setNewLocationName("");
       },
     });
-  };
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    createItem.mutate(
-      {
-        body: {
-          location_id: form.locationId,
-          custom_name: form.customName || null,
-          quantity: form.quantity || null,
-          quantity_unit: form.quantityUnit || null,
-          notes: form.notes || null,
-        },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/location/{location_id}/items"],
-          });
-          onOpenChange(false);
-        },
-      },
-    );
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.add_item_title()}</DialogTitle>
             <DialogDescription>{m.add_item_description()}</DialogDescription>
@@ -164,17 +156,14 @@ function AddItemDialog({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>{m.label_location()}</Label>
-              {form.creatingLocation ? (
+              {creatingLocation ? (
                 <div className="flex gap-2">
                   <Input
-                    value={form.newLocationName}
-                    onChange={(e) =>
-                      updateForm({ newLocationName: e.target.value })
-                    }
+                    value={newLocationName}
+                    onChange={(e) => setNewLocationName(e.target.value)}
                     placeholder={m.new_location_placeholder()}
                     onKeyDown={(e) => {
-                      if (e.key === "Escape")
-                        updateForm({ creatingLocation: false });
+                      if (e.key === "Escape") setCreatingLocation(false);
                     }}
                     className="flex-1"
                   />
@@ -183,8 +172,7 @@ function AddItemDialog({
                     size="sm"
                     onClick={handleCreateLocation}
                     disabled={
-                      createLocation.isPending ||
-                      !form.newLocationName.trim()
+                      createLocation.isPending || !newLocationName.trim()
                     }
                   >
                     {createLocation.isPending ? (
@@ -197,71 +185,95 @@ function AddItemDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => updateForm({ creatingLocation: false })}
+                    onClick={() => setCreatingLocation(false)}
                   >
                     {m.button_cancel()}
                   </Button>
                 </div>
               ) : (
-                <Select
-                  value={form.locationId}
-                  onValueChange={handleLocationChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={m.select_location()} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {locations.map((location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                    <SelectSeparator />
-                    <SelectItem value="__new__">{m.new_location()}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <form.Field name="locationId">
+                  {(field) => (
+                    <Select
+                      value={field.state.value}
+                      onValueChange={handleLocationChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={m.select_location()} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {locations.map((location) => (
+                          <SelectItem key={location.id} value={location.id}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                        <SelectSeparator />
+                        <SelectItem value="__new__">
+                          {m.new_location()}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                </form.Field>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label>{m.label_name()}</Label>
-              <Input
-                value={form.customName}
-                onChange={(e) => updateForm({ customName: e.target.value })}
-                placeholder={m.placeholder_name()}
-              />
-            </div>
+            <form.Field name="customName">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_name()}</Label>
+                  <Input
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.placeholder_name()}
+                  />
+                </div>
+              )}
+            </form.Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>{m.label_quantity()}</Label>
-                <Input
-                  value={form.quantity}
-                  onChange={(e) => updateForm({ quantity: e.target.value })}
-                  placeholder={m.placeholder_quantity()}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{m.label_unit()}</Label>
-                <Input
-                  value={form.quantityUnit}
-                  onChange={(e) =>
-                    updateForm({ quantityUnit: e.target.value })
-                  }
-                  placeholder={m.placeholder_unit()}
-                />
-              </div>
+              <form.Field name="quantity">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_quantity()}</Label>
+                    <Input
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder={m.placeholder_quantity()}
+                    />
+                  </div>
+                )}
+              </form.Field>
+              <form.Field name="quantityUnit">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_unit()}</Label>
+                    <Input
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder={m.placeholder_unit()}
+                    />
+                  </div>
+                )}
+              </form.Field>
             </div>
 
-            <div className="space-y-2">
-              <Label>{m.label_notes()}</Label>
-              <Textarea
-                value={form.notes}
-                onChange={(e) => updateForm({ notes: e.target.value })}
-                placeholder={m.placeholder_notes()}
-                rows={3}
-              />
-            </div>
+            <form.Field name="notes">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_notes()}</Label>
+                  <Textarea
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.placeholder_notes()}
+                    rows={3}
+                  />
+                </div>
+              )}
+            </form.Field>
           </div>
 
           <DialogFooter className="mt-6">
@@ -298,82 +310,108 @@ function EditItemDialog({
   const queryClient = useQueryClient();
   const updateItem = $api.useMutation("put", "/api/item/{item_id}");
 
-  const [customName, setCustomName] = useState(item.custom_name ?? "");
-  const [quantity, setQuantity] = useState(item.quantity ?? "");
-  const [quantityUnit, setQuantityUnit] = useState(item.quantity_unit ?? "");
-  const [notes, setNotes] = useState(item.notes ?? "");
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    updateItem.mutate(
-      {
-        params: { path: { item_id: item.id } },
-        body: {
-          custom_name: customName || null,
-          quantity: quantity || null,
-          quantity_unit: quantityUnit || null,
-          notes: notes || null,
+  const form = useForm({
+    defaultValues: {
+      customName: item.custom_name ?? "",
+      quantity: item.quantity ?? "",
+      quantityUnit: item.quantity_unit ?? "",
+      notes: item.notes ?? "",
+    },
+    onSubmit: ({ value }) => {
+      updateItem.mutate(
+        {
+          params: { path: { item_id: item.id } },
+          body: {
+            custom_name: value.customName || null,
+            quantity: value.quantity || null,
+            quantity_unit: value.quantityUnit || null,
+            notes: value.notes || null,
+          },
         },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/location/{location_id}/items"],
-          });
-          onOpenChange(false);
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/location/{location_id}/items"],
+            });
+            onOpenChange(false);
+          },
         },
-      },
-    );
-  };
+      );
+    },
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.edit_item_title()}</DialogTitle>
             <DialogDescription>{m.edit_item_description()}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>{m.label_name()}</Label>
-              <Input
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder={m.placeholder_name()}
-                autoFocus
-              />
-            </div>
+            <form.Field name="customName">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_name()}</Label>
+                  <Input
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.placeholder_name()}
+                  />
+                </div>
+              )}
+            </form.Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>{m.label_quantity()}</Label>
-                <Input
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  placeholder={m.placeholder_quantity()}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{m.label_unit()}</Label>
-                <Input
-                  value={quantityUnit}
-                  onChange={(e) => setQuantityUnit(e.target.value)}
-                  placeholder={m.placeholder_unit()}
-                />
-              </div>
+              <form.Field name="quantity">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_quantity()}</Label>
+                    <Input
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder={m.placeholder_quantity()}
+                    />
+                  </div>
+                )}
+              </form.Field>
+              <form.Field name="quantityUnit">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_unit()}</Label>
+                    <Input
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder={m.placeholder_unit()}
+                    />
+                  </div>
+                )}
+              </form.Field>
             </div>
 
-            <div className="space-y-2">
-              <Label>{m.label_notes()}</Label>
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={m.placeholder_notes()}
-                rows={3}
-              />
-            </div>
+            <form.Field name="notes">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_notes()}</Label>
+                  <Textarea
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.placeholder_notes()}
+                    rows={3}
+                  />
+                </div>
+              )}
+            </form.Field>
           </div>
 
           <DialogFooter className="mt-6">
@@ -411,26 +449,33 @@ function AddLocationDialog({
   const createLocation = useMutation({
     mutationFn: (name: string) => createLocationForHousehold(householdId, name),
   });
-  const [name, setName] = useState("");
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const form = useForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (!value.name.trim()) return;
 
-    createLocation.mutate(name.trim(), {
-      onSuccess: () => {
-        void queryClient.invalidateQueries({
-          queryKey: ["get", "/api/household/{household_id}/locations"],
-        });
-        onOpenChange(false);
-      },
-    });
-  };
+      createLocation.mutate(value.name.trim(), {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household/{household_id}/locations"],
+          });
+          form.reset();
+          onOpenChange(false);
+        },
+      });
+    },
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.create_location_title()}</DialogTitle>
             <DialogDescription>
@@ -438,15 +483,19 @@ function AddLocationDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <Label>{m.label_name()}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={m.location_name_placeholder()}
-              autoFocus
-            />
-          </div>
+          <form.Field name="name">
+            {(field) => (
+              <div className="space-y-2">
+                <Label>{m.label_name()}</Label>
+                <Input
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder={m.location_name_placeholder()}
+                />
+              </div>
+            )}
+          </form.Field>
 
           <DialogFooter className="mt-6">
             <Button
@@ -456,16 +505,20 @@ function AddLocationDialog({
             >
               {m.button_cancel()}
             </Button>
-            <Button
-              type="submit"
-              disabled={createLocation.isPending || !name.trim()}
-            >
-              {createLocation.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                m.button_create()
+            <form.Subscribe selector={(state) => state.values.name}>
+              {(name) => (
+                <Button
+                  type="submit"
+                  disabled={createLocation.isPending || !name.trim()}
+                >
+                  {createLocation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    m.button_create()
+                  )}
+                </Button>
               )}
-            </Button>
+            </form.Subscribe>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -484,32 +537,38 @@ function EditLocationDialog({
 }) {
   const queryClient = useQueryClient();
   const updateLocation = $api.useMutation("put", "/api/location/{location_id}");
-  const [name, setName] = useState(location.name);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const form = useForm({
+    defaultValues: { name: location.name },
+    onSubmit: ({ value }) => {
+      if (!value.name.trim()) return;
 
-    updateLocation.mutate(
-      {
-        params: { path: { location_id: location.id } },
-        body: { name: name.trim() },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/household/{household_id}/locations"],
-          });
-          onOpenChange(false);
+      updateLocation.mutate(
+        {
+          params: { path: { location_id: location.id } },
+          body: { name: value.name.trim() },
         },
-      },
-    );
-  };
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/household/{household_id}/locations"],
+            });
+            onOpenChange(false);
+          },
+        },
+      );
+    },
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.edit_location_title()}</DialogTitle>
             <DialogDescription>
@@ -517,15 +576,19 @@ function EditLocationDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <Label>{m.label_name()}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={m.location_name_placeholder()}
-              autoFocus
-            />
-          </div>
+          <form.Field name="name">
+            {(field) => (
+              <div className="space-y-2">
+                <Label>{m.label_name()}</Label>
+                <Input
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder={m.location_name_placeholder()}
+                />
+              </div>
+            )}
+          </form.Field>
 
           <DialogFooter className="mt-6">
             <Button
@@ -535,16 +598,20 @@ function EditLocationDialog({
             >
               {m.button_cancel()}
             </Button>
-            <Button
-              type="submit"
-              disabled={updateLocation.isPending || !name.trim()}
-            >
-              {updateLocation.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                m.button_save()
+            <form.Subscribe selector={(state) => state.values.name}>
+              {(name) => (
+                <Button
+                  type="submit"
+                  disabled={updateLocation.isPending || !name.trim()}
+                >
+                  {updateLocation.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    m.button_save()
+                  )}
+                </Button>
               )}
-            </Button>
+            </form.Subscribe>
           </DialogFooter>
         </form>
       </DialogContent>

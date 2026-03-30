@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Home, Loader2, MapPin, Pencil, Plus } from "lucide-react";
 
@@ -42,50 +43,66 @@ function HouseholdCreationForm({
   const queryClient = useQueryClient();
   const { setHouseholdId } = useHouseholdId();
   const createHousehold = $api.useMutation("post", "/api/household");
-  const [name, setName] = useState("");
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const form = useForm({
+    defaultValues: { name: "" },
+    onSubmit: ({ value }) => {
+      if (!value.name.trim()) return;
 
-    createHousehold.mutate(
-      { body: { name: name.trim() } },
-      {
-        onSuccess: (data) => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/household"],
-          });
-          setHouseholdId(data.id);
-          onCreated?.();
+      createHousehold.mutate(
+        { body: { name: value.name.trim() } },
+        {
+          onSuccess: (data) => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/household"],
+            });
+            setHouseholdId(data.id);
+            form.reset();
+            onCreated?.();
+          },
         },
-      },
-    );
-  };
+      );
+    },
+  });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label>{m.label_name()}</Label>
-        <Input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={m.household_name_placeholder()}
-
-        />
-      </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <form.Field name="name">
+        {(field) => (
+          <div className="space-y-2">
+            <Label>{m.label_name()}</Label>
+            <Input
+              value={field.state.value}
+              onChange={(e) => field.handleChange(e.target.value)}
+              onBlur={field.handleBlur}
+              placeholder={m.household_name_placeholder()}
+            />
+          </div>
+        )}
+      </form.Field>
 
       <div className="flex gap-2">
-        <Button
-          type="submit"
-          className="flex-1"
-          disabled={createHousehold.isPending || !name.trim()}
-        >
-          {createHousehold.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            submitLabel
+        <form.Subscribe selector={(state) => state.values.name}>
+          {(name) => (
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={createHousehold.isPending || !name.trim()}
+            >
+              {createHousehold.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                submitLabel
+              )}
+            </Button>
           )}
-        </Button>
+        </form.Subscribe>
       </div>
     </form>
   );
@@ -222,32 +239,38 @@ function EditHouseholdDialog({
     "put",
     "/api/household/{household_id}",
   );
-  const [name, setName] = useState(household.name);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  const form = useForm({
+    defaultValues: { name: household.name },
+    onSubmit: ({ value }) => {
+      if (!value.name.trim()) return;
 
-    updateHousehold.mutate(
-      {
-        params: { path: { household_id: household.id } },
-        body: { name: name.trim() },
-      },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/household"],
-          });
-          onOpenChange(false);
+      updateHousehold.mutate(
+        {
+          params: { path: { household_id: household.id } },
+          body: { name: value.name.trim() },
         },
-      },
-    );
-  };
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/household"],
+            });
+            onOpenChange(false);
+          },
+        },
+      );
+    },
+  });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{m.edit_household_title()}</DialogTitle>
             <DialogDescription>
@@ -255,15 +278,19 @@ function EditHouseholdDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2">
-            <Label>{m.label_name()}</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={m.household_name_placeholder()}
-    
-            />
-          </div>
+          <form.Field name="name">
+            {(field) => (
+              <div className="space-y-2">
+                <Label>{m.label_name()}</Label>
+                <Input
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder={m.household_name_placeholder()}
+                />
+              </div>
+            )}
+          </form.Field>
 
           <DialogFooter className="mt-6">
             <Button
@@ -273,16 +300,20 @@ function EditHouseholdDialog({
             >
               {m.button_cancel()}
             </Button>
-            <Button
-              type="submit"
-              disabled={updateHousehold.isPending || !name.trim()}
-            >
-              {updateHousehold.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                m.button_save()
+            <form.Subscribe selector={(state) => state.values.name}>
+              {(name) => (
+                <Button
+                  type="submit"
+                  disabled={updateHousehold.isPending || !name.trim()}
+                >
+                  {updateHousehold.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    m.button_save()
+                  )}
+                </Button>
               )}
-            </Button>
+            </form.Subscribe>
           </DialogFooter>
         </form>
       </DialogContent>
