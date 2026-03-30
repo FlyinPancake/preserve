@@ -1,6 +1,6 @@
 use openidconnect::{
-    AuthorizationCode, ClientId, ClientSecret, EndpointMaybeSet, EndpointNotSet, EndpointSet,
-    IssuerUrl, LanguageTag, Nonce, PkceCodeVerifier, RedirectUrl, TokenResponse,
+    AuthorizationCode, ClientId, ClientSecret, DiscoveryError, EndpointMaybeSet, EndpointNotSet,
+    EndpointSet, IssuerUrl, LanguageTag, Nonce, PkceCodeVerifier, RedirectUrl, TokenResponse,
     core::{CoreClient, CoreProviderMetadata},
 };
 use reqwest::{Url, redirect::Policy};
@@ -70,19 +70,16 @@ async fn discover_provider_metadata(
             debug!("oidc discovery succeeded without issuer normalization");
             Ok(metadata)
         }
-        Err(source) => {
-            if !source.to_string().contains("unexpected issuer URI") {
-                return Err(AppError::OidcDiscovery {
-                    source: Box::new(source),
-                });
-            }
-
+        Err(DiscoveryError::Validation(_)) => {
             warn!(
                 issuer = %config.oidc_issuer_url,
-                "oidc discovery reported trailing-slash issuer mismatch; retrying with normalized discovery document"
+                "oidc discovery reported issuer mismatch; retrying with normalized discovery document"
             );
             discover_provider_metadata_with_issuer_normalization(config, http).await
         }
+        Err(source) => Err(AppError::OidcDiscovery {
+            source: Box::new(source),
+        }),
     }
 }
 
@@ -187,7 +184,7 @@ pub async fn create_login_session(
     .await
     .map_err(AppError::from)?;
 
-    debug!(login_session_id = %session.id, expires_at = %session.expires_at, "created oidc login session");
+    debug!(login_session_id = %session.id, expires_at = %session.expires_at, "created login session");
 
     Ok(session)
 }
@@ -218,7 +215,7 @@ pub async fn begin_login(db: &DatabaseConnection, oidc: &OidcClient) -> AppResul
     )
     .await?;
 
-    info!(
+    debug!(
         login_session_id = %login_session.id,
         expires_at = %login_session.expires_at,
         "started oidc login flow"
@@ -255,7 +252,7 @@ pub async fn complete_login(
     params: AuthCallbackParams,
     config: &AuthConfig,
 ) -> AppResult<db::auth_session::Model> {
-    info!(login_session_id = %login_session_id, "completing oidc login flow");
+    debug!(login_session_id = %login_session_id, "completing oidc login flow");
 
     let login_session = get_login_session(db, login_session_id)
         .await?
@@ -324,9 +321,9 @@ pub async fn login_user(
     debug!("exchanging oidc authorization code for tokens");
     let claims =
         exchange_and_verify_claims(oidc, code, code_verifier, expected_nonce, config).await?;
-    info!(issuer = %claims.issuer_url, subject = %claims.subject, "oidc claims verified");
+    debug!(issuer = %claims.issuer_url, subject = %claims.subject, "oidc claims verified");
     let user_id = find_or_create_user(db, claims).await?;
-    info!(user_id = %user_id, "resolved internal user from oidc identity");
+    debug!(user_id = %user_id, "resolved internal user from oidc identity");
     create_auth_session(db, user_id).await
 }
 
@@ -396,7 +393,7 @@ async fn find_or_create_user(
 
     match identity {
         Some(identity) => {
-            info!(user_id = %identity.user_id, issuer = %claims.issuer_url, subject = %claims.subject, "matched existing oidc identity");
+            debug!(user_id = %identity.user_id, issuer = %claims.issuer_url, subject = %claims.subject, "matched existing oidc identity");
             Ok(identity.user_id)
         }
         None => {
@@ -460,7 +457,7 @@ pub async fn create_auth_session(
     .await
     .map_err(AppError::from)?;
 
-    info!(auth_session_id = %session.id, user_id = %session.user_id, expires_at = %session.expires_at, "created auth session");
+    debug!(auth_session_id = %session.id, user_id = %session.user_id, expires_at = %session.expires_at, "created auth session");
 
     Ok(session)
 }
@@ -477,6 +474,22 @@ pub async fn get_auth_session(
 
 pub async fn delete_auth_session(db: &DatabaseConnection, session_id: Uuid) -> AppResult<()> {
     db::auth_session::Entity::delete_by_id(session_id)
+        .exec(db)
+        .await?;
+
+    Ok(())
+}
+
+pub async fn delete_expired_sessions(db: &DatabaseConnection) -> AppResult<()> {
+    let now = chrono::Utc::now();
+
+    db::auth_session::Entity::delete_many()
+        .filter(db::auth_session::Column::ExpiresAt.lt(now))
+        .exec(db)
+        .await?;
+
+    db::auth_login_session::Entity::delete_many()
+        .filter(db::auth_login_session::Column::ExpiresAt.lt(now))
         .exec(db)
         .await?;
 

@@ -35,14 +35,8 @@ impl IntoResponse for AuthError {
 }
 
 fn build_redirect_url(frontend_url: &str, code: &str) -> String {
-    if let Ok(mut url) = Url::parse(frontend_url) {
-        url.query_pairs_mut().append_pair("auth_error", code);
-        return url.into();
-    }
-
-    if frontend_url.contains('?') {
-        format!("{frontend_url}&auth_error={code}")
-    } else {
-        format!("{frontend_url}?auth_error={code}")
-    }
+    let mut url = Url::parse(frontend_url)
+        .expect("PRESERVE_FRONTEND_URL must be a valid URL");
+    url.query_pairs_mut().append_pair("auth_error", code);
+    url.into()
 }

@@ -5,6 +5,7 @@ pub(crate) mod config;
 pub(crate) mod db;
 pub(crate) mod error;
 pub(crate) mod services;
+pub(crate) mod workers;
 
 #[tokio::main]
 async fn main() -> color_eyre::Result<()> {
@@ -20,7 +21,11 @@ async fn main() -> color_eyre::Result<()> {
         .sync(&db)
         .await?;
 
+    let handle = tokio::spawn(workers::cleanup_expired_sessions(db.clone()));
+
     api::serve(&db, &config).await?;
+
+    handle.await?.ok();
 
     Ok(())
 }

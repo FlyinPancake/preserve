@@ -1,7 +1,8 @@
 use axum::{Extension, debug_handler, extract::Query, response::Redirect};
-use axum_cookie::{CookieManager, cookie::Cookie};
+use cookie::SameSite;
 use sea_orm::DatabaseConnection;
-use tracing::{info, warn};
+use tower_cookies::{Cookie, Cookies, Key};
+use tracing::{debug, warn};
 use utoipa_axum::routes;
 
 use crate::{
@@ -30,9 +31,9 @@ pub async fn login(
     Extension(config): Extension<Config>,
     Extension(db): Extension<DatabaseConnection>,
     Extension(oidc): Extension<OidcClient>,
-    cookie: CookieManager,
+    cookies: Cookies,
 ) -> AuthResult<Redirect> {
-    info!("received /auth/login request");
+    debug!("received /auth/login request");
     let login_start = services::auth::begin_login(&db, &oidc)
         .await
         .map_err(|err| {
@@ -40,16 +41,16 @@ pub async fn login(
             AuthError::from_app(&config.auth.frontend_url, err)
         })?;
 
-    cookie.add(
-        Cookie::builder(LOGIN_COOKIE_NAME, login_start.login_session_id.to_string())
+    cookies.add(
+        Cookie::build((LOGIN_COOKIE_NAME, login_start.login_session_id.to_string()))
             .http_only(true)
-            .same_site(axum_cookie::prelude::SameSite::Lax)
+            .same_site(SameSite::Lax)
             .secure(!config.auth.oidc_allow_insecure)
             .path("/auth")
             .build(),
     );
 
-    info!(login_session_id = %login_start.login_session_id, "redirecting browser to oidc provider");
+    debug!(login_session_id = %login_start.login_session_id, "redirecting browser to oidc provider");
 
     Ok(Redirect::to(&login_start.authorization_url))
 }
@@ -62,23 +63,24 @@ pub async fn callback(
     Extension(config): Extension<Config>,
     Extension(oidc): Extension<OidcClient>,
     Extension(db): Extension<DatabaseConnection>,
-    cookie: CookieManager,
+    Extension(key): Extension<Key>,
+    cookies: Cookies,
 ) -> AuthResult<Redirect> {
-    info!(
+    debug!(
         has_code = params.code.is_some(),
         has_state = params.state.is_some(),
         provider_error = params.error.as_deref().unwrap_or("none"),
         "received /auth/callback request"
     );
-    let login_cookie = cookie
+    let login_cookie = cookies
         .get(LOGIN_COOKIE_NAME)
         .ok_or_else(|| AuthError::new(&config.auth.frontend_url, "missing_login_cookie"))?;
     let login_session_id = login_cookie
         .value()
         .parse()
         .map_err(|_| AuthError::new(&config.auth.frontend_url, "invalid_login_cookie"))?;
-    info!(login_session_id = %login_session_id, "resolved login session from callback cookie");
-    cookie.remove(LOGIN_COOKIE_NAME);
+    debug!(login_session_id = %login_session_id, "resolved login session from callback cookie");
+    cookies.remove(Cookie::build(LOGIN_COOKIE_NAME).path("/auth").build());
 
     let auth_session =
         services::auth::complete_login(&db, &oidc, login_session_id, params, &config.auth)
@@ -88,16 +90,16 @@ pub async fn callback(
                 AuthError::from_app(&config.auth.frontend_url, err)
             })?;
 
-    cookie.add(
-        Cookie::builder(AUTH_COOKIE_NAME, auth_session.id.to_string())
+    cookies.signed(&key).add(
+        Cookie::build((AUTH_COOKIE_NAME, auth_session.id.to_string()))
             .http_only(true)
-            .same_site(axum_cookie::prelude::SameSite::Lax)
+            .same_site(SameSite::Lax)
             .secure(!config.auth.oidc_allow_insecure)
             .path("/")
             .build(),
     );
 
-    info!(auth_session_id = %auth_session.id, "oidc callback completed successfully");
+    debug!(auth_session_id = %auth_session.id, "oidc callback completed successfully");
 
     Ok(Redirect::to(&config.auth.frontend_url))
 }
@@ -108,11 +110,12 @@ pub async fn callback(
 pub async fn logout(
     Extension(config): Extension<Config>,
     Extension(db): Extension<DatabaseConnection>,
-    cookie: CookieManager,
+    Extension(key): Extension<Key>,
+    cookies: Cookies,
 ) -> AuthResult<Redirect> {
-    if let Some(auth_cookie) = cookie.get(AUTH_COOKIE_NAME) {
+    if let Some(auth_cookie) = cookies.signed(&key).get(AUTH_COOKIE_NAME) {
         if let Ok(session_id) = auth_cookie.value().parse() {
-            info!(auth_session_id = %session_id, "processing logout request");
+            debug!(auth_session_id = %session_id, "processing logout request");
             services::auth::delete_auth_session(&db, session_id)
                 .await
                 .map_err(|err| {
@@ -122,7 +125,7 @@ pub async fn logout(
         } else {
             warn!("received auth cookie during logout but failed to parse session id");
         }
-        cookie.remove(AUTH_COOKIE_NAME);
+        cookies.remove(Cookie::build(AUTH_COOKIE_NAME).path("/").build());
     }
 
     Ok(Redirect::to(&config.auth.frontend_url))

@@ -15,7 +15,7 @@ pub struct Model {
 impl ActiveModelBehavior for ActiveModel {
     fn new() -> Self {
         Self {
-            id: Set(Uuid::now_v7()),
+            id: Set(Uuid::new_v4()),
             ..ActiveModelTrait::default()
         }
     }

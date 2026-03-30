@@ -10,7 +10,8 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 async-trait = { version = "0.1.89" }
 axum = { version = "0.8", features = ["form", "json", "macros"] }
-axum-cookie = "0.2.4"
+cookie = { version = "0.18", features = ["key-expansion"] }
+tower-cookies = { version = "0.11", features = ["signed"] }
 chrono = { version = "0.4.44", features = ["serde"] }
 color-eyre = "0.6.5"
 dotenvy = "0.15.7"

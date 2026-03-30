@@ -1,6 +1,6 @@
 use axum::{Extension, RequestPartsExt, extract::FromRequestParts, http::request::Parts};
-use axum_cookie::CookieManager;
 use sea_orm::{DatabaseConnection, EntityTrait};
+use tower_cookies::{Cookies, Key};
 
 use crate::{
     db,
@@ -26,18 +26,26 @@ where
             .map_err(|_| AppError::AuthRequired {
                 reason: "database connection missing from request".to_string(),
             })?;
-        let cookie: CookieManager =
+        let cookies: Cookies =
             parts
                 .extract_with_state(state)
                 .await
                 .map_err(|_| AppError::AuthRequired {
-                    reason: "cookie manager missing from request".to_string(),
+                    reason: "cookie jar missing from request".to_string(),
+                })?;
+        let Extension(key): Extension<Key> =
+            parts
+                .extract_with_state(state)
+                .await
+                .map_err(|_| AppError::AuthRequired {
+                    reason: "cookie signing key missing from request".to_string(),
                 })?;
 
-        let auth_cookie = cookie
+        let auth_cookie = cookies
+            .signed(&key)
             .get(AUTH_COOKIE_NAME)
             .ok_or_else(|| AppError::AuthRequired {
-                reason: "missing auth cookie".to_string(),
+                reason: "missing or invalid auth cookie".to_string(),
             })?;
         let session_id = auth_cookie
             .value()

@@ -1,4 +1,4 @@
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter};
+use sea_orm::{DatabaseConnection, EntityLoaderTrait, EntityTrait, PaginatorTrait};
 use uuid::Uuid;
 
 use crate::{
@@ -40,23 +40,18 @@ pub async fn require_location_access(
     user_id: Uuid,
     location_id: Uuid,
 ) -> AppResult<()> {
-    let household_ids = db::household_location::Entity::find()
-        .filter(db::household_location::Column::LocationId.eq(location_id))
-        .all(db)
-        .await?;
-
-    if household_ids.is_empty() {
-        return Err(AppError::Forbidden {
+    let user = db::user::Entity::load()
+        .filter_by_id(user_id)
+        .with(db::household::Entity)
+        .with((db::household::Entity, db::location::Entity))
+        .one(db)
+        .await?
+        .ok_or(AppError::Forbidden {
             reason: "You do not have access to this location.".to_string(),
-        });
-    }
+        })?;
 
-    for link in household_ids {
-        if db::user_household::Entity::find_by_id((user_id, link.household_id))
-            .count(db)
-            .await?
-            == 1
-        {
+    for household in user.households {
+        if household.locations.iter().any(|l| l.id == location_id) {
             return Ok(());
         }
     }

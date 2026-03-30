@@ -1,5 +1,5 @@
 use axum::{Extension, Json, routing::get};
-use axum_cookie::CookieLayer;
+use tower_cookies::{CookieManagerLayer, Key};
 use sea_orm::DatabaseConnection;
 use utoipa::{
     Modify, OpenApi,
@@ -44,6 +44,13 @@ impl Modify for SecurityAddon {
 pub async fn serve(db: &DatabaseConnection, config: &Config) -> AppResult<()> {
     let oidc_client = services::auth::build_oidc_client(&config.auth).await?;
 
+    assert!(
+        config.auth.session_cookie_secret.len() >= 32,
+        "PRESERVE_SESSION_COOKIE_SECRET must be at least 32 bytes, got {}",
+        config.auth.session_cookie_secret.len()
+    );
+    let cookie_key = Key::derive_from(config.auth.session_cookie_secret.as_bytes());
+
     let (router, api) = routes::router().split_for_parts();
     let api = Api::openapi().merge_from(api);
     let app = router
@@ -51,7 +58,8 @@ pub async fn serve(db: &DatabaseConnection, config: &Config) -> AppResult<()> {
         .route("/docs/openapi.json", get(async move || Json(api)))
         .layer(Extension::<DatabaseConnection>(db.clone()))
         .layer(Extension(oidc_client))
-        .layer(CookieLayer::strict())
+        .layer(CookieManagerLayer::new())
+        .layer(Extension(cookie_key))
         .layer(Extension(config.clone()));
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
