@@ -5,6 +5,8 @@ type Location = components["schemas"]["Location"];
 export async function createLocationForHousehold(
   householdId: string,
   name: string,
+  color?: string | null,
+  iconName?: string | null,
 ): Promise<Location> {
   const response = await fetch(`/api/household/${householdId}/locations`, {
     method: "POST",
@@ -12,7 +14,7 @@ export async function createLocationForHousehold(
       "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, color: color ?? null, icon_name: iconName ?? null }),
   });
 
   if (!response.ok) {

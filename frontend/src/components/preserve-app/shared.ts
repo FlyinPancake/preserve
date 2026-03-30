@@ -1,10 +1,4 @@
-import {
-  Refrigerator,
-  Snowflake,
-  UtensilsCrossed,
-  type LucideIcon,
-} from "lucide-react";
-
+import type { IconName } from "@/components/ui/icon-picker";
 import type { components } from "@/lib/api/types.gen";
 import * as m from "@/paraglide/messages/_index.js";
 
@@ -12,6 +6,9 @@ export type Household = components["schemas"]["Household"];
 export type Location = components["schemas"]["Location"];
 export type Item = components["schemas"]["Item"];
 export type User = components["schemas"]["User"];
+
+export const DEFAULT_ICON: IconName = "package";
+export const DEFAULT_COLOR = "#f59e0b";
 
 export function authErrorMessage(code: string): string {
   switch (code) {
@@ -28,24 +25,16 @@ export function authErrorMessage(code: string): string {
   }
 }
 
-export function locationStyle(name: string): {
-  icon: LucideIcon;
-  color: string;
-} {
-  const normalized = name.toLowerCase();
+export function locationIconName(location: {
+  icon_name?: string | null;
+}): IconName {
+  return (location.icon_name as IconName) || DEFAULT_ICON;
+}
 
-  if (
-    normalized.includes("fridge") ||
-    normalized.includes("refrigerator")
-  ) {
-    return { icon: Refrigerator, color: "bg-sky-500" };
-  }
-
-  if (normalized.includes("freez")) {
-    return { icon: Snowflake, color: "bg-indigo-500" };
-  }
-
-  return { icon: UtensilsCrossed, color: "bg-amber-500" };
+export function locationColor(location: {
+  color?: string | null;
+}): string {
+  return location.color || DEFAULT_COLOR;
 }
 
 export function displayUserName(user: User) {

@@ -36,5 +36,5 @@
     "typeAware": true
   },
   "globals": {},
-  "ignorePatterns": []
+  "ignorePatterns": ["**/*.gen.ts"]
 }

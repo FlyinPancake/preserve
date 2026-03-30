@@ -15,6 +15,8 @@ impl From<db::location::Model> for Location {
         Self {
             id: model.id,
             name: model.name,
+            color: model.color,
+            icon_name: model.icon_name,
             created_at: model.created_at,
             updated_at: model.updated_at,
         }
@@ -34,8 +36,16 @@ pub async fn create_location_for_household(
 ) -> AppResult<Location> {
     tracing::info!(household_id = %household_id, create_location = ?location, "creating location for household");
     let tx = db.begin().await?;
+    let CreateLocation {
+        name,
+        color,
+        icon_name,
+    } = location;
+
     let model = db::location::ActiveModel {
-        name: Set(location.name),
+        name: Set(name),
+        color: Set(color),
+        icon_name: Set(icon_name),
         ..Default::default()
     }
     .insert(&tx)
@@ -68,20 +78,28 @@ pub async fn get_location_by_id(db: &DatabaseConnection, location_id: Uuid) -> A
 pub async fn update_location(
     db: &DatabaseConnection,
     location_id: Uuid,
-    UpdateLocation { name }: UpdateLocation,
+    UpdateLocation {
+        name,
+        color,
+        icon_name,
+    }: UpdateLocation,
 ) -> AppResult<Location> {
-    let mut model = db::location::Entity::find_by_id(location_id)
+    let model = db::location::Entity::find_by_id(location_id)
         .one(db)
         .await?
         .ok_or_else(|| AppError::DbRecordNotFound {
             record: "location".to_string(),
             source: None,
         })?
-        .into_active_model();
+        .into_active_model()
+        .into_ex();
 
-    model.name = Set(name);
-
-    let model = model.update(db).await?;
+    let model = model
+        .set_name(name)
+        .set_color(color)
+        .set_icon_name(icon_name)
+        .update(db)
+        .await?;
 
     Ok(model.into())
 }

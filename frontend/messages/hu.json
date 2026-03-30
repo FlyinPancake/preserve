@@ -49,6 +49,8 @@
   "label_quantity": "Mennyiség",
   "label_unit": "Egység",
   "label_notes": "Megjegyzés",
+  "label_color": "Szín",
+  "label_icon": "Ikon",
   "placeholder_name": "pl. Tej",
   "placeholder_quantity": "pl. 2",
   "placeholder_unit": "pl. liter",

@@ -363,6 +363,8 @@ export interface components {
             quantity_unit?: string | null;
         };
         CreateLocation: {
+            color?: string | null;
+            icon_name?: string | null;
             name: string;
         };
         CreateProduct: {
@@ -398,8 +400,10 @@ export interface components {
             updated_at: string;
         };
         Location: {
+            color?: string | null;
             /** Format: date-time */
             created_at: string;
+            icon_name?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -429,6 +433,8 @@ export interface components {
             quantity_unit?: string | null;
         };
         UpdateLocation: {
+            color?: string | null;
+            icon_name?: string | null;
             name: string;
         };
         UpdateProduct: {

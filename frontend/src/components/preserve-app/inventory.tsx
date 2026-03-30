@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -53,9 +53,14 @@ import { createLocationForHousehold } from "@/lib/api/household";
 import * as m from "@/paraglide/messages/_index.js";
 
 import { HouseholdSwitcher } from "@/components/preserve-app/households";
+import { ColorPickerPopover } from "@/components/ui/color-picker";
+import { Icon, IconPicker } from "@/components/ui/icon-picker";
 import { SessionControls } from "@/components/preserve-app/session";
 import {
-  locationStyle,
+  DEFAULT_COLOR,
+  DEFAULT_ICON,
+  locationColor,
+  locationIconName,
   type Household,
   type Item,
   type Location,
@@ -309,6 +314,23 @@ function EditItemDialog({
 }) {
   const queryClient = useQueryClient();
   const updateItem = $api.useMutation("put", "/api/item/{item_id}");
+  const deleteItem = $api.useMutation("delete", "/api/item/{item_id}");
+  const [showDelete, setShowDelete] = useState(false);
+
+  const handleDelete = () => {
+    deleteItem.mutate(
+      { params: { path: { item_id: item.id } } },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({
+            queryKey: ["get", "/api/location/{location_id}/items"],
+          });
+          setShowDelete(false);
+          onOpenChange(false);
+        },
+      },
+    );
+  };
 
   const form = useForm({
     defaultValues: {
@@ -417,6 +439,15 @@ function EditItemDialog({
           <DialogFooter className="mt-6">
             <Button
               type="button"
+              variant="destructive"
+              onClick={() => setShowDelete(true)}
+              className="mr-auto"
+            >
+              <Trash2 className="size-4" />
+              {m.button_delete()}
+            </Button>
+            <Button
+              type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
             >
@@ -431,6 +462,17 @@ function EditItemDialog({
             </Button>
           </DialogFooter>
         </form>
+
+        <DeleteConfirmDialog
+          open={showDelete}
+          onOpenChange={setShowDelete}
+          title={m.delete_item_title()}
+          description={m.delete_item_description({
+            name: item.custom_name ?? m.unnamed_item(),
+          })}
+          onConfirm={handleDelete}
+          isPending={deleteItem.isPending}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -447,23 +489,42 @@ function AddLocationDialog({
 }) {
   const queryClient = useQueryClient();
   const createLocation = useMutation({
-    mutationFn: (name: string) => createLocationForHousehold(householdId, name),
+    mutationFn: ({
+      name,
+      color,
+      iconName,
+    }: {
+      name: string;
+      color: string | null;
+      iconName: string | null;
+    }) => createLocationForHousehold(householdId, name, color, iconName),
   });
 
   const form = useForm({
-    defaultValues: { name: "" },
+    defaultValues: {
+      name: "",
+      color: DEFAULT_COLOR,
+      iconName: DEFAULT_ICON,
+    },
     onSubmit: ({ value }) => {
       if (!value.name.trim()) return;
 
-      createLocation.mutate(value.name.trim(), {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/household/{household_id}/locations"],
-          });
-          form.reset();
-          onOpenChange(false);
+      createLocation.mutate(
+        {
+          name: value.name.trim(),
+          color: value.color || null,
+          iconName: value.iconName || null,
         },
-      });
+        {
+          onSuccess: () => {
+            void queryClient.invalidateQueries({
+              queryKey: ["get", "/api/household/{household_id}/locations"],
+            });
+            form.reset();
+            onOpenChange(false);
+          },
+        },
+      );
     },
   });
 
@@ -483,19 +544,46 @@ function AddLocationDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <form.Field name="name">
-            {(field) => (
-              <div className="space-y-2">
-                <Label>{m.label_name()}</Label>
-                <Input
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  placeholder={m.location_name_placeholder()}
-                />
-              </div>
-            )}
-          </form.Field>
+          <div className="space-y-4">
+            <form.Field name="name">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_name()}</Label>
+                  <Input
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.location_name_placeholder()}
+                  />
+                </div>
+              )}
+            </form.Field>
+
+            <div className="flex gap-3">
+              <form.Field name="color">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_color()}</Label>
+                    <ColorPickerPopover
+                      color={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+              <form.Field name="iconName">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_icon()}</Label>
+                    <IconPicker
+                      value={field.state.value}
+                      onValueChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+            </div>
+          </div>
 
           <DialogFooter className="mt-6">
             <Button
@@ -537,16 +625,41 @@ function EditLocationDialog({
 }) {
   const queryClient = useQueryClient();
   const updateLocation = $api.useMutation("put", "/api/location/{location_id}");
+  const deleteLocation = $api.useMutation("delete", "/api/location/{location_id}");
+  const [showDelete, setShowDelete] = useState(false);
+
+  const handleDelete = () => {
+    deleteLocation.mutate(
+      { params: { path: { location_id: location.id } } },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household/{household_id}/locations"],
+          });
+          setShowDelete(false);
+          onOpenChange(false);
+        },
+      },
+    );
+  };
 
   const form = useForm({
-    defaultValues: { name: location.name },
+    defaultValues: {
+      name: location.name,
+      color: locationColor(location),
+      iconName: locationIconName(location),
+    },
     onSubmit: ({ value }) => {
       if (!value.name.trim()) return;
 
       updateLocation.mutate(
         {
           params: { path: { location_id: location.id } },
-          body: { name: value.name.trim() },
+          body: {
+            name: value.name.trim(),
+            color: value.color || null,
+            icon_name: value.iconName || null,
+          },
         },
         {
           onSuccess: () => {
@@ -576,21 +689,57 @@ function EditLocationDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <form.Field name="name">
-            {(field) => (
-              <div className="space-y-2">
-                <Label>{m.label_name()}</Label>
-                <Input
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  placeholder={m.location_name_placeholder()}
-                />
-              </div>
-            )}
-          </form.Field>
+          <div className="space-y-4">
+            <form.Field name="name">
+              {(field) => (
+                <div className="space-y-2">
+                  <Label>{m.label_name()}</Label>
+                  <Input
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder={m.location_name_placeholder()}
+                  />
+                </div>
+              )}
+            </form.Field>
+
+            <div className="flex gap-3">
+              <form.Field name="color">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_color()}</Label>
+                    <ColorPickerPopover
+                      color={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+              <form.Field name="iconName">
+                {(field) => (
+                  <div className="space-y-2">
+                    <Label>{m.label_icon()}</Label>
+                    <IconPicker
+                      value={field.state.value}
+                      onValueChange={field.handleChange}
+                    />
+                  </div>
+                )}
+              </form.Field>
+            </div>
+          </div>
 
           <DialogFooter className="mt-6">
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => setShowDelete(true)}
+              className="mr-auto"
+            >
+              <Trash2 className="size-4" />
+              {m.button_delete()}
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -614,6 +763,15 @@ function EditLocationDialog({
             </form.Subscribe>
           </DialogFooter>
         </form>
+
+        <DeleteConfirmDialog
+          open={showDelete}
+          onOpenChange={setShowDelete}
+          title={m.delete_location_title()}
+          description={m.delete_location_description({ name: location.name })}
+          onConfirm={handleDelete}
+          isPending={deleteLocation.isPending}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -668,24 +826,7 @@ function ItemCard({
   item: Item;
   locationColor: string;
 }) {
-  const queryClient = useQueryClient();
-  const deleteItem = $api.useMutation("delete", "/api/item/{item_id}");
   const [showEdit, setShowEdit] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-
-  const handleDelete = () => {
-    deleteItem.mutate(
-      { params: { path: { item_id: item.id } } },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/location/{location_id}/items"],
-          });
-          setShowDelete(false);
-        },
-      },
-    );
-  };
 
   const displayName = item.custom_name ?? m.unnamed_item();
   const quantity = item.quantity
@@ -696,11 +837,12 @@ function ItemCard({
     <>
       <Card
         size="sm"
-        className="group relative cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+        className="cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
         onClick={() => setShowEdit(true)}
       >
         <div
-          className={`-mt-4 px-4 pb-3 pt-4 ${locationColor} bg-gradient-to-br from-current/10 to-current/5`}
+          className="-mt-4 px-4 pb-3 pt-4"
+          style={{ background: `linear-gradient(to bottom right, ${locationColor}1a, ${locationColor}0d)` }}
         >
           <Package className="size-7 opacity-30" />
         </div>
@@ -717,50 +859,9 @@ function ItemCard({
             </p>
           )}
         </CardContent>
-
-        <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="secondary"
-                size="icon-xs"
-                onClick={(e: MouseEvent<HTMLButtonElement>) => {
-                  e.stopPropagation();
-                  setShowEdit(true);
-                }}
-              >
-                <Pencil className="size-3" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{m.edit_item()}</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="destructive"
-                size="icon-xs"
-                onClick={(e: MouseEvent<HTMLButtonElement>) => {
-                  e.stopPropagation();
-                  setShowDelete(true);
-                }}
-              >
-                <Trash2 className="size-3" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{m.delete_item()}</TooltipContent>
-          </Tooltip>
-        </div>
       </Card>
 
       <EditItemDialog open={showEdit} onOpenChange={setShowEdit} item={item} />
-      <DeleteConfirmDialog
-        open={showDelete}
-        onOpenChange={setShowDelete}
-        title={m.delete_item_title()}
-        description={m.delete_item_description({ name: displayName })}
-        onConfirm={handleDelete}
-        isPending={deleteItem.isPending}
-      />
     </>
   );
 }
@@ -774,14 +875,9 @@ function LocationSection({
   onAddItem: (locationId: string) => void;
   searchQuery: string;
 }) {
-  const queryClient = useQueryClient();
-  const { icon: Icon, color } = locationStyle(location.name);
+  const iconName = locationIconName(location);
+  const color = locationColor(location);
   const [showEdit, setShowEdit] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-  const deleteLocation = $api.useMutation(
-    "delete",
-    "/api/location/{location_id}",
-  );
 
   const { data: items, isLoading } = $api.useQuery(
     "get",
@@ -800,20 +896,6 @@ function LocationSection({
       )
     : items;
 
-  const handleDelete = () => {
-    deleteLocation.mutate(
-      { params: { path: { location_id: location.id } } },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["get", "/api/household/{household_id}/locations"],
-          });
-          setShowDelete(false);
-        },
-      },
-    );
-  };
-
   // Hide entire section when searching and no items match
   if (
     query &&
@@ -829,9 +911,10 @@ function LocationSection({
     <section className="mb-10">
       <div className="group/loc mb-4 flex items-center gap-3">
         <div
-          className={`flex size-9 items-center justify-center rounded-xl ${color}`}
+          className="flex size-9 items-center justify-center rounded-xl"
+          style={{ backgroundColor: color }}
         >
-          <Icon className="size-4.5 text-white" />
+          <Icon name={iconName} className="size-4.5 text-white" />
         </div>
         <div className="flex-1">
           <h3 className="font-heading text-lg font-bold">{location.name}</h3>
@@ -847,7 +930,7 @@ function LocationSection({
               variant="ghost"
               size="icon-sm"
               onClick={() => onAddItem(location.id)}
-              className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
+              className="text-muted-foreground hover:text-foreground"
             >
               <Plus className="size-4" />
             </Button>
@@ -862,25 +945,12 @@ function LocationSection({
               variant="ghost"
               size="icon-sm"
               onClick={() => setShowEdit(true)}
-              className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
+              className="text-muted-foreground hover:text-foreground"
             >
               <Pencil className="size-4" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>{m.edit_location()}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setShowDelete(true)}
-              className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/loc:opacity-100"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{m.delete_location()}</TooltipContent>
         </Tooltip>
       </div>
 
@@ -914,14 +984,6 @@ function LocationSection({
         open={showEdit}
         onOpenChange={setShowEdit}
         location={location}
-      />
-      <DeleteConfirmDialog
-        open={showDelete}
-        onOpenChange={setShowDelete}
-        title={m.delete_location_title()}
-        description={m.delete_location_description({ name: location.name })}
-        onConfirm={handleDelete}
-        isPending={deleteLocation.isPending}
       />
     </section>
   );

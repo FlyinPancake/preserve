@@ -1,7 +1,4 @@
-use sea_orm::{
-    ActiveValue::{NotSet, Set},
-    entity::prelude::*,
-};
+use sea_orm::{ActiveValue::Set, entity::prelude::*};
 
 #[sea_orm::model]
 #[derive(Debug, Clone, PartialEq, Eq, DeriveEntityModel)]
@@ -12,6 +9,8 @@ pub struct Model {
     pub name: String,
     #[sea_orm(has_many, on_delete = "Cascade")]
     pub items: HasMany<super::item::Entity>,
+    pub color: Option<String>,
+    pub icon_name: Option<String>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }
@@ -21,9 +20,7 @@ impl ActiveModelBehavior for ActiveModel {
     fn new() -> Self {
         Self {
             id: Set(Uuid::now_v7()),
-            name: NotSet,
-            created_at: NotSet,
-            updated_at: NotSet,
+            ..ActiveModelTrait::default()
         }
     }
 
