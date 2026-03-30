@@ -1,0 +1,332 @@
+import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Home, Loader2, MapPin, Plus } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { $api } from "@/lib/api/client";
+import { useHouseholdId } from "@/hooks/use-household";
+import * as m from "@/paraglide/messages/_index.js";
+
+import { SessionControls } from "@/components/preserve-app/session";
+import {
+  displayUserName,
+  type Household,
+  type User,
+} from "@/components/preserve-app/shared";
+
+function HouseholdCreationForm({
+  onCreated,
+  submitLabel = m.button_create(),
+}: {
+  onCreated?: () => void;
+  submitLabel?: string;
+}) {
+  const queryClient = useQueryClient();
+  const { setHouseholdId } = useHouseholdId();
+  const createHousehold = $api.useMutation("post", "/api/household");
+  const [name, setName] = useState("");
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    createHousehold.mutate(
+      { body: { name: name.trim() } },
+      {
+        onSuccess: (data) => {
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household"],
+          });
+          setHouseholdId(data.id);
+          onCreated?.();
+        },
+      },
+    );
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label>{m.label_name()}</Label>
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={m.household_name_placeholder()}
+          autoFocus
+        />
+      </div>
+
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          className="flex-1"
+          disabled={createHousehold.isPending || !name.trim()}
+        >
+          {createHousehold.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            submitLabel
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function FirstHouseholdSetup({ user }: { user: User }) {
+  return (
+    <div className="min-h-svh bg-background">
+      <div className="absolute right-4 top-4">
+        <SessionControls user={user} />
+      </div>
+
+      <div className="mx-auto flex min-h-svh max-w-5xl items-center px-6 py-12">
+        <div className="grid w-full gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <Card className="border-border/60 shadow-sm">
+            <CardContent className="space-y-8 p-8">
+              <div className="space-y-3">
+                <Badge variant="secondary" className="px-3 py-1">
+                  {displayUserName(user)}
+                </Badge>
+                <div className="space-y-2">
+                  <div className="text-4xl">🏠</div>
+                  <h1 className="font-heading text-3xl font-bold tracking-tight">
+                    {m.welcome_title()}
+                  </h1>
+                  <p className="max-w-xl text-sm text-muted-foreground">
+                    {m.create_household_description()}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <Home className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.create_household_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.create_household_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <MapPin className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.create_location_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.create_location_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <Plus className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.add_item_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.add_item_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/60 shadow-sm">
+            <CardContent className="space-y-5 p-8">
+              <div className="space-y-2">
+                <h2 className="font-heading text-2xl font-bold tracking-tight">
+                  {m.create_household_title()}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {m.welcome_description()}
+                </p>
+              </div>
+
+              <HouseholdCreationForm submitLabel={m.create_household()} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CreateHouseholdDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{m.create_household_title()}</DialogTitle>
+          <DialogDescription>
+            {m.create_household_description()}
+          </DialogDescription>
+        </DialogHeader>
+
+        <HouseholdCreationForm onCreated={() => onOpenChange(false)} />
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            {m.button_cancel()}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function HouseholdPicker({
+  households,
+  user,
+}: {
+  households: Household[];
+  user: User;
+}) {
+  const { setHouseholdId } = useHouseholdId();
+  const [showCreate, setShowCreate] = useState(false);
+
+  if (households.length === 0) {
+    return <FirstHouseholdSetup user={user} />;
+  }
+
+  return (
+    <div className="min-h-svh bg-background">
+      <div className="absolute right-4 top-4">
+        <SessionControls user={user} />
+      </div>
+
+      <div className="flex min-h-svh items-center justify-center">
+        <div className="mx-4 w-full max-w-sm text-center">
+          <span className="text-4xl">🏠</span>
+          <h1 className="mt-4 font-heading text-2xl font-bold tracking-tight">
+            {m.welcome_title()}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {m.welcome_description()}
+          </p>
+
+          {households.length > 0 && (
+            <div className="mt-6 space-y-2">
+              {households.map((household) => (
+                <Button
+                  key={household.id}
+                  variant="outline"
+                  className="w-full justify-start gap-2"
+                  onClick={() => setHouseholdId(household.id)}
+                >
+                  <Home className="size-4" />
+                  {household.name}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          <Button className="mt-4 w-full" onClick={() => setShowCreate(true)}>
+            <Plus className="size-4" />
+            {m.create_household()}
+          </Button>
+
+          <CreateHouseholdDialog
+            open={showCreate}
+            onOpenChange={setShowCreate}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HouseholdSwitcher({
+  current,
+  households,
+}: {
+  current: Household;
+  households: Household[];
+}) {
+  const { setHouseholdId } = useHouseholdId();
+  const [showCreate, setShowCreate] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+          >
+            <Home className="size-3.5" />
+            {current.name}
+            <ChevronDown className="size-3 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-48 p-1">
+          {households.map((household) => (
+            <button
+              key={household.id}
+              type="button"
+              onClick={() => {
+                setHouseholdId(household.id);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                household.id === current.id
+                  ? "bg-accent font-medium text-accent-foreground"
+                  : "text-foreground hover:bg-muted"
+              }`}
+            >
+              <Home className="size-3.5 shrink-0" />
+              {household.name}
+            </button>
+          ))}
+          <div className="my-1 h-px bg-border" />
+          <button
+            type="button"
+            onClick={() => {
+              setShowCreate(true);
+              setOpen(false);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Plus className="size-3.5 shrink-0" />
+            {m.new_household()}
+          </button>
+        </PopoverContent>
+      </Popover>
+
+      <CreateHouseholdDialog open={showCreate} onOpenChange={setShowCreate} />
+    </>
+  );
+}
