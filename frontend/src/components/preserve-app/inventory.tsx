@@ -1018,7 +1018,7 @@ export function HouseholdDashboard({
 
   return (
     <div className="min-h-svh bg-background">
-      <header className="relative overflow-hidden bg-primary/5 pb-8 dark:bg-primary/10">
+      <header className="relative overflow-hidden bg-primary/5 pb-14 dark:bg-primary/10">
         <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-primary/5 dark:bg-primary/10" />
         <div className="pointer-events-none absolute -left-8 top-12 size-32 rounded-full bg-accent/5 dark:bg-accent/10" />
 
