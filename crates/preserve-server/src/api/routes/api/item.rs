@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{
+        middleware::auth::CurrentUser,
         models::{CreateItem, Item, UpdateItem},
         routes::Router,
     },
@@ -31,9 +32,13 @@ pub fn router() -> Router {
     )
 )]
 pub async fn create_item_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
-    Json(item): Json<CreateItem>,
+    Json(mut item): Json<CreateItem>,
 ) -> ApiResult<Json<Item>> {
+    services::authz::require_location_access(&db, current_user.user.id, item.location_id).await?;
+    item.added_by_user_id = Some(current_user.user.id);
+
     services::item::create_item(&db, item)
         .await
         .map(Json)
@@ -50,11 +55,13 @@ pub async fn create_item_handler(
     )
 )]
 pub async fn get_item_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(item_id): Path<Uuid>,
 ) -> ApiResult<Json<Item>> {
-    services::item::get_item_by_id(&db, item_id)
+    services::authz::require_item_access(&db, current_user.user.id, item_id)
         .await
+        .map(Into::into)
         .map(Json)
         .map_err(Into::into)
 }
@@ -70,10 +77,20 @@ pub async fn get_item_handler(
     )
 )]
 pub async fn update_item_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(item_id): Path<Uuid>,
-    Json(item): Json<UpdateItem>,
+    Json(mut item): Json<UpdateItem>,
 ) -> ApiResult<Json<Item>> {
+    let existing = services::authz::require_item_access(&db, current_user.user.id, item_id).await?;
+    if let Some(location_id) = item.location_id {
+        services::authz::require_location_access(&db, current_user.user.id, location_id).await?;
+    } else {
+        services::authz::require_location_access(&db, current_user.user.id, existing.location_id)
+            .await?;
+    }
+    item.added_by_user_id = Some(current_user.user.id);
+
     services::item::update_item(&db, item_id, item)
         .await
         .map(Json)
@@ -93,9 +110,11 @@ pub async fn update_item_handler(
     )
 )]
 pub async fn delete_item_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(item_id): Path<Uuid>,
 ) -> ApiResult<()> {
+    services::authz::require_item_access(&db, current_user.user.id, item_id).await?;
     services::item::delete_item(&db, item_id)
         .await
         .map_err(Into::into)

@@ -10,6 +10,9 @@ const config = defineConfig({
   server: {
     proxy: {
       "/api": "http://localhost:3000",
+      "/auth/login": "http://localhost:3000",
+      "/auth/callback": "http://localhost:3000",
+      "/auth/logout": "http://localhost:3000",
     },
   },
   plugins: [

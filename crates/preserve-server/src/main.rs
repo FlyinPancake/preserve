@@ -20,7 +20,7 @@ async fn main() -> color_eyre::Result<()> {
         .sync(&db)
         .await?;
 
-    api::serve(&db).await?;
+    api::serve(&db, &config).await?;
 
     Ok(())
 }

@@ -1,0 +1,8 @@
+users:
+  preserve:
+    disabled: false
+    displayname: 'Preserve Dev'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$9+SKTwN9jSArDc5PFwN2/w$genfEiy4PbB2fa22Gmt9se/vxQHe/VQvP7ZERSYSG6Q'
+    email: 'preserve@localhost'
+    groups:
+      - 'dev'

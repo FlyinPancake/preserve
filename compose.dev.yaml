@@ -9,6 +9,16 @@ services:
       - "5432:5432"
     volumes:
       - preserve_db:/var/lib/postgresql/data
+  authelia:
+    image: authelia/authelia:latest
+    ports:
+      - "8443:9091"
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./authelia/users_database.yml:/config/users_database.yml:ro
+      - ./authelia/certs:/config/certs:ro
+      - preserve_authelia_data:/data
 
 volumes:
   preserve_db:
+  preserve_authelia_data:

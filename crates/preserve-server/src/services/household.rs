@@ -1,5 +1,6 @@
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, IntoActiveModel,
+    TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -28,14 +29,24 @@ impl From<db::household::ModelEx> for Household {
 
 pub async fn create_household(
     db: &DatabaseConnection,
+    user_id: Uuid,
     household: CreateHousehold,
 ) -> AppResult<Household> {
     tracing::info!(create_household = ?household, "creating household");
+    let tx = db.begin().await?;
     let model = db::household::ActiveModel {
         name: Set(household.name),
         ..Default::default()
     };
-    let model = model.insert(db).await?;
+    let model = model.insert(&tx).await?;
+    db::user_household::Model {
+        user_id,
+        household_id: model.id,
+    }
+    .into_active_model()
+    .insert(&tx)
+    .await?;
+    tx.commit().await?;
     tracing::debug!(household = ?model, "household created");
 
     Ok(model.into())
@@ -74,13 +85,4 @@ pub async fn update_household(
     let model = model.update(db).await?;
 
     Ok(model.into())
-}
-
-pub async fn list_households(db: &DatabaseConnection) -> AppResult<Vec<Household>> {
-    Ok(db::household::Entity::find()
-        .all(db)
-        .await?
-        .into_iter()
-        .map(Into::into)
-        .collect())
 }

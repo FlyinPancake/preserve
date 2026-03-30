@@ -1,3 +1,6 @@
+pub mod auth_identity;
+pub mod auth_login_session;
+pub mod auth_session;
 pub mod household;
 pub mod household_location;
 pub mod item;

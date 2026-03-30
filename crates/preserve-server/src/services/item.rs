@@ -49,17 +49,6 @@ pub async fn create_item(db: &DatabaseConnection, item: CreateItem) -> AppResult
     Ok(model.into())
 }
 
-pub async fn get_item_by_id(db: &DatabaseConnection, item_id: Uuid) -> AppResult<Item> {
-    db::item::Entity::find_by_id(item_id)
-        .one(db)
-        .await?
-        .ok_or_else(|| AppError::DbRecordNotFound {
-            record: "item".into(),
-            source: None,
-        })
-        .map(Into::into)
-}
-
 pub async fn update_item(
     db: &DatabaseConnection,
     item_id: Uuid,

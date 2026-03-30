@@ -1,16 +1,16 @@
 [tasks."build-backend"]
 run     = "cargo build"
-sources = ["crates/**"]
+sources = ["crates/**", "Cargo.toml"]
 outputs = ["target/**"]
 
 [tasks."lint-backend"]
 run     = "cargo clippy"
-sources = ["crates/**"]
+sources = ["crates/**", "Cargo.toml"]
 outputs = ["target/**"]
 
 [tasks."run-backend"]
 run     = "cargo run"
-sources = ["crates/**"]
+sources = ["crates/**", ".env*", "Cargo.toml"]
 outputs = ["target/**"]
 
 [tasks.dev-backend]

@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     api::{
+        middleware::auth::CurrentUser,
         models::{CreateLocation, Item, Location, UpdateLocation},
         routes::Router,
     },
@@ -33,13 +34,14 @@ pub fn router() -> Router {
     )
 )]
 pub async fn create_location_handler(
-    Extension(db): Extension<DatabaseConnection>,
-    Json(location): Json<CreateLocation>,
+    _current_user: CurrentUser,
+    Extension(_db): Extension<DatabaseConnection>,
+    Json(_location): Json<CreateLocation>,
 ) -> ApiResult<Json<Location>> {
-    services::location::create_location(&db, location)
-        .await
-        .map(Json)
-        .map_err(Into::into)
+    Err(crate::error::AppError::Forbidden {
+        reason: "Create locations through a household-scoped route.".to_string(),
+    }
+    .into())
 }
 
 #[debug_handler]
@@ -52,9 +54,11 @@ pub async fn create_location_handler(
     )
 )]
 pub async fn get_location_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(location_id): Path<Uuid>,
 ) -> ApiResult<Json<Location>> {
+    services::authz::require_location_access(&db, current_user.user.id, location_id).await?;
     services::location::get_location_by_id(&db, location_id)
         .await
         .map(Json)
@@ -73,10 +77,12 @@ pub async fn get_location_handler(
 )]
 /// Update an existing location
 pub async fn update_location_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(location_id): Path<Uuid>,
     Json(location): Json<UpdateLocation>,
 ) -> ApiResult<Json<Location>> {
+    services::authz::require_location_access(&db, current_user.user.id, location_id).await?;
     services::location::update_location(&db, location_id, location)
         .await
         .map(Json)
@@ -94,9 +100,11 @@ pub async fn update_location_handler(
     )
 )]
 pub async fn delete_location_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(location_id): Path<Uuid>,
 ) -> ApiResult<()> {
+    services::authz::require_location_access(&db, current_user.user.id, location_id).await?;
     services::location::delete_location(&db, location_id)
         .await
         .map_err(Into::into)
@@ -113,12 +121,23 @@ pub async fn delete_location_handler(
     )
 )]
 pub async fn list_locations_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
 ) -> ApiResult<Json<Vec<Location>>> {
-    services::location::list_locations(&db)
-        .await
-        .map(Json)
-        .map_err(Into::into)
+    let households =
+        services::user_household::list_user_households(&db, current_user.user.id).await?;
+    let mut locations = Vec::new();
+
+    for household in households {
+        locations.extend(
+            services::household_location::list_locations_for_household(&db, household.id).await?,
+        );
+    }
+
+    locations.sort_by_key(|location| location.id);
+    locations.dedup_by_key(|location| location.id);
+
+    Ok(Json(locations))
 }
 
 /// List items in a location
@@ -132,9 +151,11 @@ pub async fn list_locations_handler(
     )
 )]
 pub async fn list_items_in_location_handler(
+    current_user: CurrentUser,
     Extension(db): Extension<DatabaseConnection>,
     Path(location_id): Path<Uuid>,
 ) -> ApiResult<Json<Vec<Item>>> {
+    services::authz::require_location_access(&db, current_user.user.id, location_id).await?;
     services::item::get_items_by_location_id(&db, location_id)
         .await
         .map(Json)

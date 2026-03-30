@@ -1,3 +1,5 @@
+pub mod auth;
+pub mod authz;
 pub mod household;
 pub mod household_location;
 pub mod item;

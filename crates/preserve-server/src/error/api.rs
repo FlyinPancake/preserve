@@ -25,11 +25,17 @@ pub struct ApiError(#[from] pub AppError);
 #[derive(IntoResponses)]
 pub enum ApiErrorResponses {
     #[response(
-        status = 403,
-        description = "Database access denied",
+        status = 401,
+        description = "Authentication required",
         content_type = "application/problem+json"
     )]
-    AccessDenied(#[to_schema] ProblemDetails),
+    Unauthorized(#[to_schema] ProblemDetails),
+    #[response(
+        status = 403,
+        description = "Forbidden",
+        content_type = "application/problem+json"
+    )]
+    Forbidden(#[to_schema] ProblemDetails),
     #[response(
         status = 404,
         description = "Record not found",
@@ -63,7 +69,12 @@ impl ApiError {
             AppError::DbConstraint { .. } => StatusCode::CONFLICT,
             AppError::DbRecordNotFound { .. } => StatusCode::NOT_FOUND,
             AppError::DbConnection { .. } => StatusCode::SERVICE_UNAVAILABLE,
-            AppError::DbAccessDenied { .. } => StatusCode::FORBIDDEN,
+            AppError::AuthRequired { .. } => StatusCode::UNAUTHORIZED,
+            AppError::DbAccessDenied { .. }
+            | AppError::OidcLogin { .. }
+            | AppError::Forbidden { .. } => StatusCode::FORBIDDEN,
+            AppError::Reqwest { .. } => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::OidcDiscovery { .. } => StatusCode::SERVICE_UNAVAILABLE,
         }
     }
 
@@ -104,6 +115,12 @@ impl ApiError {
                 .with_type(Uri::from_static("/problems/database/unavailable"))
                 .with_title("Database unavailable")
                 .with_detail("The database connection is currently unavailable."),
+            AppError::AuthRequired { reason } => {
+                ProblemDetails::from_status_code(self.status_code())
+                    .with_type(Uri::from_static("/problems/auth/required"))
+                    .with_title("Authentication required")
+                    .with_detail(reason.clone())
+            }
             AppError::DbAccessDenied {
                 permission,
                 resource,
@@ -112,10 +129,28 @@ impl ApiError {
                 .with_type(Uri::from_static("/problems/database/access-denied"))
                 .with_title("Database access denied")
                 .with_detail(format!("Cannot perform `{permission}` on `{resource}`.")),
+            AppError::Forbidden { reason } => ProblemDetails::from_status_code(self.status_code())
+                .with_type(Uri::from_static("/problems/auth/forbidden"))
+                .with_title("Forbidden")
+                .with_detail(reason.clone()),
             AppError::Io { source } => ProblemDetails::from_status_code(self.status_code())
                 .with_type(Uri::from_static("/problems/io"))
                 .with_title("IO error")
                 .with_detail(format!("{source}")),
+            AppError::Reqwest { source } => ProblemDetails::from_status_code(self.status_code())
+                .with_type(Uri::from_static("/problems/reqwest"))
+                .with_title("Reqwest error")
+                .with_detail(format!("{source}")),
+            AppError::OidcDiscovery { source } => {
+                ProblemDetails::from_status_code(self.status_code())
+                    .with_type(Uri::from_static("/problems/oidc/discovery"))
+                    .with_title("OIDC provider unavailable")
+                    .with_detail(format!("{source}"))
+            }
+            AppError::OidcLogin { reason } => ProblemDetails::from_status_code(self.status_code())
+                .with_type(Uri::from_static("/problems/oidc/login"))
+                .with_title("OIDC login error")
+                .with_detail(reason),
         }
     }
 }

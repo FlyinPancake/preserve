@@ -27,12 +27,20 @@ import {
 import { LocaleSelector } from "@/components/locale-selector";
 import { ThemeSelector } from "@/components/theme-selector";
 import { $api } from "@/lib/api/client";
+import {
+  beginLogin,
+  fetchCurrentUser,
+  readAuthErrorCode,
+} from "@/lib/api/auth";
+import { createLocationForHousehold } from "@/lib/api/household";
 import type { components } from "@/lib/api/types.gen";
 import { useHouseholdId } from "@/hooks/use-household";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
   Home,
+  LogIn,
+  LogOut,
   Loader2,
   MapPin,
   Plus,
@@ -40,14 +48,23 @@ import {
   Search,
   Snowflake,
   Trash2,
+  User2,
   UtensilsCrossed,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as m from "@/paraglide/messages/_index.js";
 
 type Household = components["schemas"]["Household"];
 type Location = components["schemas"]["Location"];
 type Item = components["schemas"]["Item"];
+type User = components["schemas"]["User"];
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  oidc_login_failed: "Login failed. Please try again.",
+  oidc_discovery_failed: "The local auth provider is unavailable.",
+  missing_login_cookie: "The login attempt expired. Please try again.",
+  invalid_login_cookie: "The login attempt was invalid. Please try again.",
+};
 
 // --- Icon/color helpers per location name ---
 
@@ -55,57 +72,144 @@ function locationStyle(name: string) {
   const n = name.toLowerCase();
   if (n.includes("fridge") || n.includes("refrigerator"))
     return { icon: Refrigerator, color: "bg-sky-500" };
-  if (n.includes("freez"))
-    return { icon: Snowflake, color: "bg-indigo-500" };
+  if (n.includes("freez")) return { icon: Snowflake, color: "bg-indigo-500" };
   return { icon: UtensilsCrossed, color: "bg-amber-500" };
+}
+
+function displayUserName(user: User) {
+  return user.name ?? user.username ?? "Signed in";
+}
+
+function SessionControls({ user }: { user?: User }) {
+  return (
+    <div className="flex items-center gap-2">
+      {user && (
+        <Badge
+          variant="outline"
+          className="hidden gap-1.5 px-3 py-1 sm:inline-flex"
+        >
+          <User2 className="size-3.5" />
+          {displayUserName(user)}
+        </Badge>
+      )}
+      <LocaleSelector />
+      <ThemeSelector />
+      {user && (
+        <form method="post" action="/auth/logout">
+          <Button type="submit" variant="outline" size="sm">
+            <LogOut className="size-4" />
+            Sign out
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function AuthRequiredScreen({
+  authErrorCode,
+}: {
+  authErrorCode: string | null;
+}) {
+  const errorMessage = authErrorCode
+    ? (AUTH_ERROR_MESSAGES[authErrorCode] ??
+      "Authentication failed. Please try again.")
+    : null;
+
+  return (
+    <div className="min-h-svh bg-background">
+      <div className="absolute right-4 top-4">
+        <SessionControls />
+      </div>
+
+      <div className="flex min-h-svh items-center justify-center px-4">
+        <Card className="w-full max-w-md border-border/60 shadow-sm">
+          <CardContent className="space-y-6 p-8 text-center">
+            <div className="space-y-2">
+              <div className="text-4xl">🏪</div>
+              <h1 className="font-heading text-2xl font-bold tracking-tight">
+                {m.app_name()}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Sign in to access your households and inventory.
+              </p>
+            </div>
+
+            {errorMessage && (
+              <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                {errorMessage}
+              </div>
+            )}
+
+            <Button className="w-full" size="lg" onClick={beginLogin}>
+              <LogIn className="size-4" />
+              Sign in
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
 }
 
 // --- Household Picker (shown when no household is selected) ---
 
-function HouseholdPicker() {
+function HouseholdPicker({
+  households,
+  user,
+}: {
+  households: Household[];
+  user: User;
+}) {
   const { setHouseholdId } = useHouseholdId();
-  const { data: households, isLoading } = $api.useQuery("get", "/api/household");
   const [showCreate, setShowCreate] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+  if (households.length === 0) {
+    return <FirstHouseholdSetup user={user} />;
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-background">
-      <div className="mx-4 w-full max-w-sm text-center">
-        <span className="text-4xl">🏠</span>
-        <h1 className="mt-4 font-heading text-2xl font-bold tracking-tight">{m.welcome_title()}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {m.welcome_description()}
-        </p>
+    <div className="min-h-svh bg-background">
+      <div className="absolute right-4 top-4">
+        <SessionControls user={user} />
+      </div>
 
-        {households && households.length > 0 && (
-          <div className="mt-6 space-y-2">
-            {households.map((h) => (
-              <Button
-                key={h.id}
-                variant="outline"
-                className="w-full justify-start gap-2"
-                onClick={() => setHouseholdId(h.id)}
-              >
-                <Home className="size-4" />
-                {h.name}
-              </Button>
-            ))}
-          </div>
-        )}
+      <div className="flex min-h-svh items-center justify-center">
+        <div className="mx-4 w-full max-w-sm text-center">
+          <span className="text-4xl">🏠</span>
+          <h1 className="mt-4 font-heading text-2xl font-bold tracking-tight">
+            {m.welcome_title()}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {m.welcome_description()}
+          </p>
 
-        <Button className="mt-4 w-full" onClick={() => setShowCreate(true)}>
-          <Plus className="size-4" />
-          {m.create_household()}
-        </Button>
+          {households && households.length > 0 && (
+            <div className="mt-6 space-y-2">
+              {households.map((h) => (
+                <Button
+                  key={h.id}
+                  variant="outline"
+                  className="w-full justify-start gap-2"
+                  onClick={() => setHouseholdId(h.id)}
+                >
+                  <Home className="size-4" />
+                  {h.name}
+                </Button>
+              ))}
+            </div>
+          )}
 
-        <CreateHouseholdDialog open={showCreate} onOpenChange={setShowCreate} />
+          <Button className="mt-4 w-full" onClick={() => setShowCreate(true)}>
+            <Plus className="size-4" />
+            {m.create_household()}
+          </Button>
+
+          <CreateHouseholdDialog
+            open={showCreate}
+            onOpenChange={setShowCreate}
+          />
+        </div>
       </div>
     </div>
   );
@@ -113,12 +217,12 @@ function HouseholdPicker() {
 
 // --- Create Household Dialog ---
 
-function CreateHouseholdDialog({
-  open,
-  onOpenChange,
+function HouseholdCreationForm({
+  onCreated,
+  submitLabel = m.button_create(),
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onCreated?: () => void;
+  submitLabel?: string;
 }) {
   const queryClient = useQueryClient();
   const { setHouseholdId } = useHouseholdId();
@@ -128,26 +232,208 @@ function CreateHouseholdDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+
     createHousehold.mutate(
       { body: { name: name.trim() } },
       {
         onSuccess: (data) => {
-          queryClient.invalidateQueries({ queryKey: ["get", "/api/household"] });
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household"],
+          });
           setHouseholdId(data.id);
-          onOpenChange(false);
+          onCreated?.();
         },
       },
     );
   };
 
   return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label>{m.label_name()}</Label>
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={m.household_name_placeholder()}
+          autoFocus
+        />
+      </div>
+
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          className="flex-1"
+          disabled={createHousehold.isPending || !name.trim()}
+        >
+          {createHousehold.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            submitLabel
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function FirstHouseholdSetup({ user }: { user: User }) {
+  return (
+    <div className="min-h-svh bg-background">
+      <div className="absolute right-4 top-4">
+        <SessionControls user={user} />
+      </div>
+
+      <div className="mx-auto flex min-h-svh max-w-5xl items-center px-6 py-12">
+        <div className="grid w-full gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <Card className="border-border/60 shadow-sm">
+            <CardContent className="space-y-8 p-8">
+              <div className="space-y-3">
+                <Badge variant="secondary" className="px-3 py-1">
+                  {displayUserName(user)}
+                </Badge>
+                <div className="space-y-2">
+                  <div className="text-4xl">🏠</div>
+                  <h1 className="font-heading text-3xl font-bold tracking-tight">
+                    {m.welcome_title()}
+                  </h1>
+                  <p className="max-w-xl text-sm text-muted-foreground">
+                    {m.create_household_description()}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <Home className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.create_household_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.create_household_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <MapPin className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.create_location_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.create_location_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card size="sm" className="border-border/60">
+                  <CardContent className="space-y-2 p-4">
+                    <Plus className="size-5 text-primary" />
+                    <h2 className="text-sm font-semibold">
+                      {m.add_item_title()}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {m.add_item_description()}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/60 shadow-sm">
+            <CardContent className="space-y-5 p-8">
+              <div className="space-y-2">
+                <h2 className="font-heading text-2xl font-bold tracking-tight">
+                  {m.create_household_title()}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {m.welcome_description()}
+                </p>
+              </div>
+
+              <HouseholdCreationForm submitLabel={m.create_household()} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CreateHouseholdDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{m.create_household_title()}</DialogTitle>
+          <DialogDescription>
+            {m.create_household_description()}
+          </DialogDescription>
+        </DialogHeader>
+
+        <HouseholdCreationForm onCreated={() => onOpenChange(false)} />
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            {m.button_cancel()}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NamePromptDialog({ user }: { user: User }) {
+  const queryClient = useQueryClient();
+  const updateUser = $api.useMutation("put", "/api/user/{user_id}");
+  const [open, setOpen] = useState(!user.name);
+  const [name, setName] = useState(user.name ?? "");
+
+  useEffect(() => {
+    if (!user.name) {
+      setOpen(true);
+      return;
+    }
+
+    setOpen(false);
+  }, [user.name]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    updateUser.mutate(
+      {
+        params: { path: { user_id: user.id } },
+        body: { name: name.trim() },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+          setOpen(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{m.create_household_title()}</DialogTitle>
+            <DialogTitle>What should we call you?</DialogTitle>
             <DialogDescription>
-              {m.create_household_description()}
+              Add your name so shared households feel a bit more personal.
             </DialogDescription>
           </DialogHeader>
 
@@ -156,17 +442,28 @@ function CreateHouseholdDialog({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={m.household_name_placeholder()}
+              placeholder="e.g. Alex"
               autoFocus
             />
           </div>
 
           <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {m.button_cancel()}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
+              Not now
             </Button>
-            <Button type="submit" disabled={createHousehold.isPending || !name.trim()}>
-              {createHousehold.isPending ? <Loader2 className="size-4 animate-spin" /> : m.button_create()}
+            <Button
+              type="submit"
+              disabled={updateUser.isPending || !name.trim()}
+            >
+              {updateUser.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                "Save name"
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -177,9 +474,14 @@ function CreateHouseholdDialog({
 
 // --- Household Switcher (in header) ---
 
-function HouseholdSwitcher({ current }: { current: Household }) {
+function HouseholdSwitcher({
+  current,
+  households,
+}: {
+  current: Household;
+  households: Household[];
+}) {
   const { setHouseholdId } = useHouseholdId();
-  const { data: households } = $api.useQuery("get", "/api/household");
   const [showCreate, setShowCreate] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -201,7 +503,10 @@ function HouseholdSwitcher({ current }: { current: Household }) {
             <button
               key={h.id}
               type="button"
-              onClick={() => { setHouseholdId(h.id); setOpen(false); }}
+              onClick={() => {
+                setHouseholdId(h.id);
+                setOpen(false);
+              }}
               className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
                 h.id === current.id
                   ? "bg-accent text-accent-foreground font-medium"
@@ -215,7 +520,10 @@ function HouseholdSwitcher({ current }: { current: Household }) {
           <div className="my-1 h-px bg-border" />
           <button
             type="button"
-            onClick={() => { setShowCreate(true); setOpen(false); }}
+            onClick={() => {
+              setShowCreate(true);
+              setOpen(false);
+            }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Plus className="size-3.5 shrink-0" />
@@ -246,12 +554,15 @@ function AddItemDialog({
 }) {
   const queryClient = useQueryClient();
   const createItem = $api.useMutation("post", "/api/item");
-  const createLocation = $api.useMutation("post", "/api/location");
-  const linkLocation = $api.useMutation("post", "/api/household/{household_id}/locations/{location_id}");
+  const createLocation = useMutation({
+    mutationFn: (name: string) => createLocationForHousehold(householdId, name),
+  });
 
   const [creatingLocation, setCreatingLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState("");
-  const [locationId, setLocationId] = useState(defaultLocationId ?? locations[0]?.id ?? "");
+  const [locationId, setLocationId] = useState(
+    defaultLocationId ?? locations[0]?.id ?? "",
+  );
   const [customName, setCustomName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [quantityUnit, setQuantityUnit] = useState("");
@@ -267,24 +578,16 @@ function AddItemDialog({
 
   const handleCreateLocation = () => {
     if (!newLocationName.trim()) return;
-    createLocation.mutate(
-      { body: { name: newLocationName.trim() } },
-      {
-        onSuccess: (data) => {
-          linkLocation.mutate(
-            { params: { path: { household_id: householdId, location_id: data.id } } },
-            {
-              onSuccess: () => {
-                queryClient.invalidateQueries({ queryKey: ["get", "/api/household/{household_id}/locations"] });
-                setLocationId(data.id);
-                setCreatingLocation(false);
-                setNewLocationName("");
-              },
-            },
-          );
-        },
+    createLocation.mutate(newLocationName.trim(), {
+      onSuccess: (data) => {
+        queryClient.invalidateQueries({
+          queryKey: ["get", "/api/household/{household_id}/locations"],
+        });
+        setLocationId(data.id);
+        setCreatingLocation(false);
+        setNewLocationName("");
       },
-    );
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -301,7 +604,9 @@ function AddItemDialog({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["get", "/api/location/{location_id}/items"] });
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/location/{location_id}/items"],
+          });
           onOpenChange(false);
         },
       },
@@ -327,16 +632,24 @@ function AddItemDialog({
                     onChange={(e) => setNewLocationName(e.target.value)}
                     placeholder={m.new_location_placeholder()}
                     autoFocus
-                    onKeyDown={(e) => { if (e.key === "Escape") setCreatingLocation(false); }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setCreatingLocation(false);
+                    }}
                     className="flex-1"
                   />
                   <Button
                     type="button"
                     size="sm"
                     onClick={handleCreateLocation}
-                    disabled={createLocation.isPending || linkLocation.isPending || !newLocationName.trim()}
+                    disabled={
+                      createLocation.isPending || !newLocationName.trim()
+                    }
                   >
-                    {(createLocation.isPending || linkLocation.isPending) ? <Loader2 className="size-4 animate-spin" /> : m.button_add()}
+                    {createLocation.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      m.button_add()
+                    )}
                   </Button>
                   <Button
                     type="button"
@@ -354,7 +667,9 @@ function AddItemDialog({
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((loc) => (
-                      <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                      <SelectItem key={loc.id} value={loc.id}>
+                        {loc.name}
+                      </SelectItem>
                     ))}
                     <SelectSeparator />
                     <SelectItem value="__new__">{m.new_location()}</SelectItem>
@@ -402,11 +717,19 @@ function AddItemDialog({
           </div>
 
           <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               {m.button_cancel()}
             </Button>
             <Button type="submit" disabled={createItem.isPending}>
-              {createItem.isPending ? <Loader2 className="size-4 animate-spin" /> : m.add_item_button()}
+              {createItem.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                m.add_item_button()
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -427,32 +750,25 @@ function AddLocationDialog({
   householdId: string;
 }) {
   const queryClient = useQueryClient();
-  const createLocation = $api.useMutation("post", "/api/location");
-  const linkLocation = $api.useMutation("post", "/api/household/{household_id}/locations/{location_id}");
+  const createLocation = useMutation({
+    mutationFn: (name: string) => createLocationForHousehold(householdId, name),
+  });
   const [name, setName] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    createLocation.mutate(
-      { body: { name: name.trim() } },
-      {
-        onSuccess: (data) => {
-          linkLocation.mutate(
-            { params: { path: { household_id: householdId, location_id: data.id } } },
-            {
-              onSuccess: () => {
-                queryClient.invalidateQueries({ queryKey: ["get", "/api/household/{household_id}/locations"] });
-                onOpenChange(false);
-              },
-            },
-          );
-        },
+    createLocation.mutate(name.trim(), {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: ["get", "/api/household/{household_id}/locations"],
+        });
+        onOpenChange(false);
       },
-    );
+    });
   };
 
-  const isPending = createLocation.isPending || linkLocation.isPending;
+  const isPending = createLocation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -476,11 +792,19 @@ function AddLocationDialog({
           </div>
 
           <DialogFooter className="mt-6">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               {m.button_cancel()}
             </Button>
             <Button type="submit" disabled={isPending || !name.trim()}>
-              {isPending ? <Loader2 className="size-4 animate-spin" /> : m.button_create()}
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                m.button_create()
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -501,7 +825,9 @@ function ItemCard({ item }: { item: Item }) {
       { params: { path: { item_id: item.id } } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["get", "/api/location/{location_id}/items"] });
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/location/{location_id}/items"],
+          });
         },
       },
     );
@@ -513,14 +839,25 @@ function ItemCard({ item }: { item: Item }) {
     : null;
 
   return (
-    <Card size="sm" className="group relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
+    <Card
+      size="sm"
+      className="group relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+    >
       <div className="bg-gradient-to-br from-muted/80 to-muted/30 px-4 pb-3 pt-4">
         <MapPin className="size-8 text-muted-foreground/50" />
       </div>
       <CardContent>
         <h4 className="text-sm font-semibold leading-tight">{displayName}</h4>
-        {qty && <Badge variant="secondary" className="mt-1.5">{qty}</Badge>}
-        {item.notes && <p className="mt-1 text-xs italic text-muted-foreground/70">{item.notes}</p>}
+        {qty && (
+          <Badge variant="secondary" className="mt-1.5">
+            {qty}
+          </Badge>
+        )}
+        {item.notes && (
+          <p className="mt-1 text-xs italic text-muted-foreground/70">
+            {item.notes}
+          </p>
+        )}
       </CardContent>
 
       <Button
@@ -530,7 +867,11 @@ function ItemCard({ item }: { item: Item }) {
         disabled={deleteItem.isPending}
         className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100"
       >
-        {deleteItem.isPending ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
+        {deleteItem.isPending ? (
+          <Loader2 className="size-3 animate-spin" />
+        ) : (
+          <Trash2 className="size-3" />
+        )}
       </Button>
     </Card>
   );
@@ -541,18 +882,27 @@ function ItemCard({ item }: { item: Item }) {
 function LocationSection({ location }: { location: Location }) {
   const queryClient = useQueryClient();
   const { icon: Icon, color } = locationStyle(location.name);
-  const deleteLocation = $api.useMutation("delete", "/api/location/{location_id}");
+  const deleteLocation = $api.useMutation(
+    "delete",
+    "/api/location/{location_id}",
+  );
 
-  const { data: items, isLoading } = $api.useQuery("get", "/api/location/{location_id}/items", {
-    params: { path: { location_id: location.id } },
-  });
+  const { data: items, isLoading } = $api.useQuery(
+    "get",
+    "/api/location/{location_id}/items",
+    {
+      params: { path: { location_id: location.id } },
+    },
+  );
 
   const handleDelete = () => {
     deleteLocation.mutate(
       { params: { path: { location_id: location.id } } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["get", "/api/household/{household_id}/locations"] });
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household/{household_id}/locations"],
+          });
         },
       },
     );
@@ -561,13 +911,17 @@ function LocationSection({ location }: { location: Location }) {
   return (
     <section className="mb-10">
       <div className="group/loc mb-4 flex items-center gap-3">
-        <div className={`flex size-9 items-center justify-center rounded-xl ${color}`}>
+        <div
+          className={`flex size-9 items-center justify-center rounded-xl ${color}`}
+        >
           <Icon className="size-4.5 text-white" />
         </div>
         <div className="flex-1">
           <h3 className="font-heading text-lg font-bold">{location.name}</h3>
           <p className="text-xs text-muted-foreground">
-            {isLoading ? m.loading() : m.item_count({ count: items?.length ?? 0 })}
+            {isLoading
+              ? m.loading()
+              : m.item_count({ count: items?.length ?? 0 })}
           </p>
         </div>
         <Button
@@ -577,7 +931,11 @@ function LocationSection({ location }: { location: Location }) {
           disabled={deleteLocation.isPending}
           className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/loc:opacity-100"
         >
-          {deleteLocation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+          {deleteLocation.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Trash2 className="size-4" />
+          )}
         </Button>
       </div>
 
@@ -603,7 +961,15 @@ function LocationSection({ location }: { location: Location }) {
 
 // --- Household Dashboard (main view when a household is selected) ---
 
-function HouseholdDashboard({ household }: { household: Household }) {
+function HouseholdDashboard({
+  household,
+  households,
+  user,
+}: {
+  household: Household;
+  households: Household[];
+  user: User;
+}) {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [addLocationId, setAddLocationId] = useState<string | undefined>();
   const [search, setSearch] = useState("");
@@ -632,12 +998,13 @@ function HouseholdDashboard({ household }: { household: Household }) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <span className="text-2xl">🏪</span>
-              <h1 className="font-heading text-xl font-bold tracking-tight">{m.app_name()}</h1>
+              <h1 className="font-heading text-xl font-bold tracking-tight">
+                {m.app_name()}
+              </h1>
             </div>
             <div className="flex items-center gap-2">
-              <HouseholdSwitcher current={household} />
-              <LocaleSelector />
-              <ThemeSelector />
+              <HouseholdSwitcher current={household} households={households} />
+              <SessionControls user={user} />
             </div>
           </div>
 
@@ -726,21 +1093,27 @@ function HouseholdDashboard({ household }: { household: Household }) {
 // --- Root Component ---
 
 export function FreshMarket() {
-  const { householdId } = useHouseholdId();
+  const { householdId, setHouseholdId } = useHouseholdId();
+  const authErrorCode = readAuthErrorCode();
+  const currentUserQuery = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: fetchCurrentUser,
+    retry: false,
+  });
+  const householdsQuery = $api.useQuery("get", "/api/household", undefined, {
+    enabled: !!currentUserQuery.data,
+  });
 
-  const { data: household, isLoading, error } = $api.useQuery(
-    "get",
-    "/api/household/{household_id}",
-    { params: { path: { household_id: householdId! } } },
-    { enabled: !!householdId },
-  );
+  useEffect(() => {
+    if (!householdId || !householdsQuery.data) return;
+    if (
+      !householdsQuery.data.some((household) => household.id === householdId)
+    ) {
+      setHouseholdId(null);
+    }
+  }, [householdId, householdsQuery.data, setHouseholdId]);
 
-  // No household selected or stored ID is invalid → show picker
-  if (!householdId || error) {
-    return <HouseholdPicker />;
-  }
-
-  if (isLoading || !household) {
+  if (currentUserQuery.isLoading) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-background">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -748,5 +1121,91 @@ export function FreshMarket() {
     );
   }
 
-  return <HouseholdDashboard household={household} />;
+  if (currentUserQuery.error) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-4 p-6 text-center">
+            <h1 className="font-heading text-xl font-semibold">
+              Unable to load session
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              The frontend could not determine whether you are signed in.
+            </p>
+            <Button onClick={() => currentUserQuery.refetch()}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const currentUser = currentUserQuery.data;
+
+  if (!currentUser) {
+    return <AuthRequiredScreen authErrorCode={authErrorCode} />;
+  }
+
+  if (householdsQuery.isLoading) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (householdsQuery.error) {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-4 p-6 text-center">
+            <h1 className="font-heading text-xl font-semibold">
+              Unable to load households
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Your session is active, but the household list could not be
+              loaded.
+            </p>
+            <div className="flex justify-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => householdsQuery.refetch()}
+              >
+                Try again
+              </Button>
+              <form method="post" action="/auth/logout">
+                <Button type="submit">Sign out</Button>
+              </form>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const households = householdsQuery.data ?? [];
+  const household = householdId
+    ? households.find((candidate) => candidate.id === householdId)
+    : null;
+
+  if (!household) {
+    return (
+      <>
+        <NamePromptDialog user={currentUser} />
+        <HouseholdPicker households={households} user={currentUser} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <NamePromptDialog user={currentUser} />
+      <HouseholdDashboard
+        household={household}
+        households={households}
+        user={currentUser}
+      />
+    </>
+  );
 }

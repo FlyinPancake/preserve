@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://www.authelia.com/schemas/v4.39/json-schema/configuration.json
+server:
+  address: "tcp://:9091/"
+  tls:
+    key: "/config/certs/localhost.key"
+    certificate: "/config/certs/localhost.crt"
+
+log:
+  level: "info"
+
+authentication_backend:
+  password_reset:
+    disable: true
+  password_change:
+    disable: true
+  file:
+    path: "/config/users_database.yml"
+    watch: false
+
+access_control:
+  default_policy: "one_factor"
+
+session:
+  secret: "0b2e356682f58bdbec42e0e31e77597329a2846a7bf7fdd27b1f7f84042d79d8ad56e012e2527a3bd758cb40788358da7bd717b7766abc40f687edc15a7bbe07"
+  cookies:
+    - domain: "auth.localtest.me"
+      authelia_url: "https://auth.localtest.me:8443"
+
+storage:
+  encryption_key: "90ee8db83b6b76ba85e80ea97c94a3e3a8fcd1aa6dc0359ec03b19451acb0fee"
+  local:
+    path: "/data/db.sqlite3"
+
+notifier:
+  filesystem:
+    filename: "/data/notification.txt"
+
+identity_providers:
+  oidc:
+    hmac_secret: "ca73b8a1d2c54fd80972652a100702616e6f6ba1e925665f6f7386f981f461d8"
+    jwks:
+      - key_id: "preserve-dev-rs256"
+        algorithm: "RS256"
+        use: "sig"
+        key: |
+          -----BEGIN PRIVATE KEY-----
+          MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCskjZYZMNkoeMM
+          hhP/OjqFs7i/e5nVNal0dtSEVDU+dry2l4bL3blBucjdafmjpXhZdWoVRVhAEUXg
+          RbOUza7pWDakA4uDGArisXl5ZSWGIv60s4W6J2FfiGHqxY+U7hNWOjHW3BoQ2unD
+          Z2mmkGdvL/qssWhY1I2J9+3ABvHg2uxIA1Zi1knfw2zX2HquRuPIbt1DFgocABzY
+          tTkLlDkZNnTC3ZBRa9RWgEJz63kzjUMePvl0pdATZV6ZAA4VP/7dkZAk4cwoREAz
+          YQI5L+kePH83x15dws12Wegn06b+qPtwYUCE+DkN2jNH6sLL69UamVcrloBMOJbF
+          Es6Tyom1AgMBAAECggEABynvAhvgEEnNIQcMMPdD7dV1s6iSogB0h05rM47DAr5k
+          m/LYiGws+tlsHnmTVf5c64py1oJhWmWCgFUnEjljS7IFsKjUrjg9tBvty5g4kXkw
+          mCPvXE3dXl0ibXUj6P46GhqtLiVxxTsv4un51OLf5wR3nvAiwV9E0eeo0booE9oJ
+          ICD7anceycsFR9kYA8PAI0v3bpPXiv9fHa/rqhUs244moM0smITCTy2OxdwWl1Jk
+          5IoRZptinXU/LPOa9DsCNMmYx5MG4ieyejOKC3xaJJm/C/sOBC7H0QY7HW9trV5z
+          C7al2Kp3bvpNj92Ytj6VhYQ30jM6sdXecennVmZVWQKBgQDtKlpyQyYIXyKgTdY9
+          KqE1bkdjE426dqTVXnZlpFLkdgHECs5uCSBubSo1zKwaqh7Dn5BSwXYwnCy8x+vH
+          qlkgz7a8Ri19lrE1+YA5IgP1lrP6G6nEut3OuLyLF1/HyYihG5E0SY+m0jqbqlh6
+          21rfzK8e/ssbBp4hOH/bVFjLrQKBgQC6RqMLhjJKVxAX+nmRnIrZU6TRLrb220ZM
+          6/t3Shmeh4ZReyxSVxjgSIc6UmZ+s/8XB4b0nKNxn6YqJzLxrLv/C+++B/PxvXSW
+          QrC3vixKwyGEM8+P8AbIszZkYWFU+1Kr8g4LZxhcBbb0v5CcgFG/KlLS9ROD+RKW
+          YNM5+wb3KQKBgCk1/tl0CZvSzDWG0P939ONP8l+o+iu4ihP5giFPWIgSaWQjbJN6
+          SoRlu7v1gMJxZT8g7vcyXtM7kBqNss7TLwGglmRI3YbBNLHoVPuYiY+XTFbdj7Z7
+          sidFup2Axkf1ISS9oZGwZqHaTgzWoOFYVIYnDxcXtztO/xNOugjmszdRAoGAIfz9
+          hv7HclUMdLOZNv5vP1RJwHlbnRNJcoOkcJGutwRXd8qXvbZyrYnOUs/yL7A8HUGc
+          WEm0cOkGcq6QVxSDgPf2mJ/u3O8KtNgaUox6nHGaTfr+Jm9PbZN1mz9BeTYaUZFr
+          Cp2XDkNkrKe/hS7Mu6rHTgK1uuDZiWLFZ9Dr5nECgYB5YK8kGiSkMp62nzDo1WPv
+          NeY3zJxQldpiTWIPylOC264rpvM2P6JRoAfO0d0akwxiDQzv1Qs47VoTbom5h/63
+          9NmiO476zYBzOHZbo3TZeESbCs5Syqs5GxCtuSTBHSr6BdzIfih/nH1q1WwVHkPz
+          ssFeCA4+FDHwNoCnNS2hhA==
+          -----END PRIVATE KEY-----
+    clients:
+      - client_id: "preserve-dev"
+        client_name: "Preserve Dev"
+        client_secret: "$argon2id$v=19$m=65536,t=3,p=4$ebbPRhH+lEdxyA44cVHjgw$TixU99VQ2cJ9GhRsR/aOTduxPez+N+5Cy4APrv1b/1Q"
+        public: false
+        authorization_policy: "one_factor"
+        require_pkce: true
+        pkce_challenge_method: "S256"
+        redirect_uris:
+          - "http://localhost:3000/auth/callback"
+        scopes:
+          - "openid"
+          - "profile"
+          - "email"
+        response_types:
+          - "code"
+        grant_types:
+          - "authorization_code"
+        access_token_signed_response_alg: "none"
+        userinfo_signed_response_alg: "none"
+        token_endpoint_auth_method: "client_secret_basic"

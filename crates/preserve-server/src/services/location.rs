@@ -1,5 +1,6 @@
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, DatabaseConnection, EntityTrait, IntoActiveModel,
+    TransactionTrait,
 };
 use uuid::Uuid;
 
@@ -26,17 +27,29 @@ impl From<db::location::ModelEx> for Location {
     }
 }
 
-pub async fn create_location(
+pub async fn create_location_for_household(
     db: &DatabaseConnection,
+    household_id: Uuid,
     location: CreateLocation,
 ) -> AppResult<Location> {
-    tracing::info!(create_location = ?location, "creating location");
+    tracing::info!(household_id = %household_id, create_location = ?location, "creating location for household");
+    let tx = db.begin().await?;
     let model = db::location::ActiveModel {
         name: Set(location.name),
         ..Default::default()
-    };
-    let model = model.insert(db).await?;
-    tracing::debug!(location = ?model, "location created");
+    }
+    .insert(&tx)
+    .await?;
+
+    db::household_location::Model {
+        household_id,
+        location_id: model.id,
+    }
+    .into_active_model()
+    .insert(&tx)
+    .await?;
+
+    tx.commit().await?;
 
     Ok(model.into())
 }
@@ -71,12 +84,6 @@ pub async fn update_location(
     let model = model.update(db).await?;
 
     Ok(model.into())
-}
-
-pub async fn list_locations(db: &DatabaseConnection) -> AppResult<Vec<Location>> {
-    let locations = db::location::Entity::find().all(db).await?;
-
-    Ok(locations.into_iter().map(Into::into).collect::<Vec<_>>())
 }
 
 pub async fn delete_location(db: &DatabaseConnection, location_id: Uuid) -> AppResult<()> {

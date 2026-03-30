@@ -5,11 +5,11 @@ use uuid::Uuid;
 
 use crate::{
     api::{
+        middleware::auth::CurrentUser,
         models::{CreateProduct, Product, UpdateProduct},
         routes::Router,
     },
     error::{ApiErrorResponses, ApiResult},
-    services,
 };
 
 pub fn router() -> Router {
@@ -30,13 +30,15 @@ pub fn router() -> Router {
     )
 )]
 pub async fn create_product_handler(
-    Extension(db): Extension<DatabaseConnection>,
-    Json(product): Json<CreateProduct>,
+    _current_user: CurrentUser,
+    Extension(_db): Extension<DatabaseConnection>,
+    Json(_product): Json<CreateProduct>,
 ) -> ApiResult<Json<Product>> {
-    services::product::create_product(&db, product)
-        .await
-        .map(Json)
-        .map_err(Into::into)
+    Err(crate::error::AppError::Forbidden {
+        reason: "Product routes are disabled until products are scoped to a household or user."
+            .to_string(),
+    }
+    .into())
 }
 
 #[debug_handler]
@@ -49,13 +51,15 @@ pub async fn create_product_handler(
     )
 )]
 pub async fn get_product_handler(
-    Extension(db): Extension<DatabaseConnection>,
-    Path(product_id): Path<Uuid>,
+    _current_user: CurrentUser,
+    Extension(_db): Extension<DatabaseConnection>,
+    Path(_product_id): Path<Uuid>,
 ) -> ApiResult<Json<Product>> {
-    services::product::get_product_by_id(&db, product_id)
-        .await
-        .map(Json)
-        .map_err(Into::into)
+    Err(crate::error::AppError::Forbidden {
+        reason: "Product routes are disabled until products are scoped to a household or user."
+            .to_string(),
+    }
+    .into())
 }
 
 #[debug_handler]
@@ -69,12 +73,14 @@ pub async fn get_product_handler(
     )
 )]
 pub async fn update_product_handler(
-    Extension(db): Extension<DatabaseConnection>,
-    Path(product_id): Path<Uuid>,
-    Json(product): Json<UpdateProduct>,
+    _current_user: CurrentUser,
+    Extension(_db): Extension<DatabaseConnection>,
+    Path(_product_id): Path<Uuid>,
+    Json(_product): Json<UpdateProduct>,
 ) -> ApiResult<Json<Product>> {
-    services::product::update_product(&db, product_id, product)
-        .await
-        .map(Json)
-        .map_err(Into::into)
+    Err(crate::error::AppError::Forbidden {
+        reason: "Product routes are disabled until products are scoped to a household or user."
+            .to_string(),
+    }
+    .into())
 }

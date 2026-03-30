@@ -48,11 +48,27 @@ pub enum AppError {
         #[source]
         source: DbErr,
     },
+    #[error("authentication required: {reason}")]
+    AuthRequired { reason: String },
+    #[error("forbidden: {reason}")]
+    Forbidden { reason: String },
     #[error("io error")]
     Io {
         #[from]
         source: std::io::Error,
     },
+    #[error("reqwest error: {source}")]
+    Reqwest {
+        #[from]
+        source: reqwest::Error,
+    },
+    #[error("oidc discovery error")]
+    OidcDiscovery {
+        #[source]
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
+    #[error("oidc login error: {reason}")]
+    OidcLogin { reason: String },
 }
 
 impl From<DbErr> for AppError {
