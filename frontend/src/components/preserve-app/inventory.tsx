@@ -891,9 +891,8 @@ function LocationSection({
   const { data: items, isLoading } = $api.useQuery(
     "get",
     "/api/location/{location_id}/items",
-    {
-      params: { path: { location_id: location.id } },
-    },
+    { params: { path: { location_id: location.id } } },
+    { refetchInterval: 30_000 },
   );
 
   const query = searchQuery.toLowerCase();
@@ -1016,6 +1015,7 @@ export function HouseholdDashboard({
     "get",
     "/api/household/{household_id}/locations",
     { params: { path: { household_id: household.id } } },
+    { refetchInterval: 30_000 },
   );
 
   const hasLocations = !!locations && locations.length > 0;
