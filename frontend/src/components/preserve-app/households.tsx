@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Home, Loader2, MapPin, Plus } from "lucide-react";
+import { ChevronDown, Home, Loader2, MapPin, Pencil, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -207,6 +207,88 @@ function CreateHouseholdDialog({
   );
 }
 
+function EditHouseholdDialog({
+  open,
+  onOpenChange,
+  household,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  household: Household;
+}) {
+  const queryClient = useQueryClient();
+  const updateHousehold = $api.useMutation(
+    "put",
+    "/api/household/{household_id}",
+  );
+  const [name, setName] = useState(household.name);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    updateHousehold.mutate(
+      {
+        params: { path: { household_id: household.id } },
+        body: { name: name.trim() },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household"],
+          });
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>{m.edit_household_title()}</DialogTitle>
+            <DialogDescription>
+              {m.edit_household_description()}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <Label>{m.label_name()}</Label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={m.household_name_placeholder()}
+              autoFocus
+            />
+          </div>
+
+          <DialogFooter className="mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {m.button_cancel()}
+            </Button>
+            <Button
+              type="submit"
+              disabled={updateHousehold.isPending || !name.trim()}
+            >
+              {updateHousehold.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                m.button_save()
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function HouseholdPicker({
   households,
   user,
@@ -277,6 +359,7 @@ export function HouseholdSwitcher({
 }) {
   const { setHouseholdId } = useHouseholdId();
   const [showCreate, setShowCreate] = useState(false);
+  const [editHousehold, setEditHousehold] = useState<Household | null>(null);
   const [open, setOpen] = useState(false);
 
   return (
@@ -294,22 +377,38 @@ export function HouseholdSwitcher({
         </PopoverTrigger>
         <PopoverContent align="end" className="w-48 p-1">
           {households.map((household) => (
-            <button
+            <div
               key={household.id}
-              type="button"
-              onClick={() => {
-                setHouseholdId(household.id);
-                setOpen(false);
-              }}
-              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+              className={`group/row flex w-full items-center rounded-lg transition-colors ${
                 household.id === current.id
-                  ? "bg-accent font-medium text-accent-foreground"
+                  ? "bg-accent text-accent-foreground"
                   : "text-foreground hover:bg-muted"
               }`}
             >
-              <Home className="size-3.5 shrink-0" />
-              {household.name}
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHouseholdId(household.id);
+                  setOpen(false);
+                }}
+                className={`flex flex-1 items-center gap-2 px-2.5 py-2 text-sm ${
+                  household.id === current.id ? "font-medium" : ""
+                }`}
+              >
+                <Home className="size-3.5 shrink-0" />
+                {household.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditHousehold(household);
+                  setOpen(false);
+                }}
+                className="mr-1 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/row:opacity-100"
+              >
+                <Pencil className="size-3" />
+              </button>
+            </div>
           ))}
           <div className="my-1 h-px bg-border" />
           <button
@@ -327,6 +426,15 @@ export function HouseholdSwitcher({
       </Popover>
 
       <CreateHouseholdDialog open={showCreate} onOpenChange={setShowCreate} />
+      {editHousehold && (
+        <EditHouseholdDialog
+          open={!!editHousehold}
+          onOpenChange={(open) => {
+            if (!open) setEditHousehold(null);
+          }}
+          household={editHousehold}
+        />
+      )}
     </>
   );
 }

@@ -22,7 +22,7 @@ import { beginLogin } from "@/lib/api/auth";
 import * as m from "@/paraglide/messages/_index.js";
 
 import {
-  AUTH_ERROR_MESSAGES,
+  authErrorMessage,
   displayUserName,
   type User,
 } from "@/components/preserve-app/shared";
@@ -45,7 +45,7 @@ export function SessionControls({ user }: { user?: User }) {
         <form method="post" action="/auth/logout">
           <Button type="submit" variant="outline" size="sm">
             <LogOut className="size-4" />
-            Sign out
+            {m.sign_out()}
           </Button>
         </form>
       )}
@@ -58,10 +58,7 @@ export function AuthRequiredScreen({
 }: {
   authErrorCode: string | null;
 }) {
-  const errorMessage = authErrorCode
-    ? (AUTH_ERROR_MESSAGES[authErrorCode] ??
-      "Authentication failed. Please try again.")
-    : null;
+  const errorMessage = authErrorCode ? authErrorMessage(authErrorCode) : null;
 
   return (
     <div className="min-h-svh bg-background">
@@ -78,7 +75,7 @@ export function AuthRequiredScreen({
                 {m.app_name()}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Sign in to access your households and inventory.
+                {m.sign_in_subtitle()}
               </p>
             </div>
 
@@ -90,7 +87,7 @@ export function AuthRequiredScreen({
 
             <Button className="w-full" size="lg" onClick={beginLogin}>
               <LogIn className="size-4" />
-              Sign in
+              {m.sign_in()}
             </Button>
           </CardContent>
         </Card>
@@ -137,9 +134,9 @@ export function NamePromptDialog({ user }: { user: User }) {
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>What should we call you?</DialogTitle>
+            <DialogTitle>{m.name_prompt_title()}</DialogTitle>
             <DialogDescription>
-              Add your name so shared households feel a bit more personal.
+              {m.name_prompt_description()}
             </DialogDescription>
           </DialogHeader>
 
@@ -148,7 +145,7 @@ export function NamePromptDialog({ user }: { user: User }) {
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Alex"
+              placeholder={m.name_prompt_placeholder()}
               autoFocus
             />
           </div>
@@ -159,7 +156,7 @@ export function NamePromptDialog({ user }: { user: User }) {
               variant="outline"
               onClick={() => setOpen(false)}
             >
-              Not now
+              {m.name_prompt_not_now()}
             </Button>
             <Button
               type="submit"
@@ -168,7 +165,7 @@ export function NamePromptDialog({ user }: { user: User }) {
               {updateUser.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                "Save name"
+                m.name_prompt_save()
               )}
             </Button>
           </DialogFooter>

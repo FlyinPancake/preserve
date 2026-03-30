@@ -1,6 +1,22 @@
 {
   "app_name": "Preserve",
 
+  "sign_in": "Sign in",
+  "sign_out": "Sign out",
+  "sign_in_subtitle": "Sign in to access your households and inventory.",
+
+  "auth_error_login_failed": "Login failed. Please try again.",
+  "auth_error_discovery_failed": "The local auth provider is unavailable.",
+  "auth_error_missing_login_cookie": "The login attempt expired. Please try again.",
+  "auth_error_invalid_login_cookie": "The login attempt was invalid. Please try again.",
+  "auth_error_generic": "Authentication failed. Please try again.",
+
+  "name_prompt_title": "What should we call you?",
+  "name_prompt_description": "Add your name so shared households feel a bit more personal.",
+  "name_prompt_placeholder": "e.g. Alex",
+  "name_prompt_save": "Save name",
+  "name_prompt_not_now": "Not now",
+
   "welcome_title": "Welcome to Preserve",
   "welcome_description": "Pick a household to get started, or create a new one.",
   "create_household": "Create Household",
@@ -13,6 +29,16 @@
   "add_item_title": "Add Item",
   "add_item_description": "Add a new item to one of your locations.",
   "add_item_button": "Add Item",
+
+  "edit_item_title": "Edit Item",
+  "edit_item_description": "Update this item's details.",
+  "button_save": "Save",
+
+  "edit_household_title": "Rename Household",
+  "edit_household_description": "Change the name of this household.",
+
+  "edit_location_title": "Rename Location",
+  "edit_location_description": "Change the name of this location.",
 
   "create_location_title": "Create a Location",
   "create_location_description": "Add a location first (e.g. Fridge, Freezer, Pantry), then you can add items to it.",

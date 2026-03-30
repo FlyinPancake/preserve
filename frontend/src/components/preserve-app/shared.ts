@@ -6,18 +6,27 @@ import {
 } from "lucide-react";
 
 import type { components } from "@/lib/api/types.gen";
+import * as m from "@/paraglide/messages/_index.js";
 
 export type Household = components["schemas"]["Household"];
 export type Location = components["schemas"]["Location"];
 export type Item = components["schemas"]["Item"];
 export type User = components["schemas"]["User"];
 
-export const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  oidc_login_failed: "Login failed. Please try again.",
-  oidc_discovery_failed: "The local auth provider is unavailable.",
-  missing_login_cookie: "The login attempt expired. Please try again.",
-  invalid_login_cookie: "The login attempt was invalid. Please try again.",
-};
+export function authErrorMessage(code: string): string {
+  switch (code) {
+    case "oidc_login_failed":
+      return m.auth_error_login_failed();
+    case "oidc_discovery_failed":
+      return m.auth_error_discovery_failed();
+    case "missing_login_cookie":
+      return m.auth_error_missing_login_cookie();
+    case "invalid_login_cookie":
+      return m.auth_error_invalid_login_cookie();
+    default:
+      return m.auth_error_generic();
+  }
+}
 
 export function locationStyle(name: string): {
   icon: LucideIcon;

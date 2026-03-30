@@ -1,5 +1,22 @@
 {
   "app_name": "Preserve",
+
+  "sign_in": "Bejelentkezés",
+  "sign_out": "Kijelentkezés",
+  "sign_in_subtitle": "Jelentkezz be a háztartásaid és a készleted eléréséhez.",
+
+  "auth_error_login_failed": "A bejelentkezés sikertelen. Kérjük, próbáld újra.",
+  "auth_error_discovery_failed": "A helyi hitelesítési szolgáltató nem elérhető.",
+  "auth_error_missing_login_cookie": "A bejelentkezési kísérlet lejárt. Kérjük, próbáld újra.",
+  "auth_error_invalid_login_cookie": "A bejelentkezési kísérlet érvénytelen. Kérjük, próbáld újra.",
+  "auth_error_generic": "A hitelesítés sikertelen. Kérjük, próbáld újra.",
+
+  "name_prompt_title": "Hogyan szólítsunk?",
+  "name_prompt_description": "Add meg a neved, hogy a közös háztartások személyesebbek legyenek.",
+  "name_prompt_placeholder": "pl. Alex",
+  "name_prompt_save": "Név mentése",
+  "name_prompt_not_now": "Most nem",
+
   "welcome_title": "Üdvözlünk a Preserve-ben",
   "welcome_description": "Válassz egy háztartást a kezdéshez, vagy hozz létre egy újat.",
   "create_household": "Háztartás létrehozása",
@@ -10,6 +27,17 @@
   "add_item_title": "Tétel hozzáadása",
   "add_item_description": "Adj hozzá egy új tételt az egyik helyszínhez.",
   "add_item_button": "Hozzáadás",
+
+  "edit_item_title": "Tétel szerkesztése",
+  "edit_item_description": "Frissítsd a tétel adatait.",
+  "button_save": "Mentés",
+
+  "edit_household_title": "Háztartás átnevezése",
+  "edit_household_description": "Változtasd meg a háztartás nevét.",
+
+  "edit_location_title": "Helyszín átnevezése",
+  "edit_location_description": "Változtasd meg a helyszín nevét.",
+
   "create_location_title": "Helyszín létrehozása",
   "create_location_description": "Először adj hozzá egy helyszínt (pl. Hűtő, Fagyasztó, Kamra), utána tudsz tételeket felvenni.",
   "new_location": "+ Új helyszín...",

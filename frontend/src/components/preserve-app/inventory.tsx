@@ -1,6 +1,13 @@
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MapPin, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,7 +104,7 @@ function AddItemDialog({
         body: {
           location_id: locationId,
           custom_name: customName || null,
-          quantity: quantity || "1",
+          quantity: quantity || null,
           quantity_unit: quantityUnit || null,
           notes: notes || null,
         },
@@ -238,6 +245,117 @@ function AddItemDialog({
   );
 }
 
+function EditItemDialog({
+  open,
+  onOpenChange,
+  item,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  item: Item;
+}) {
+  const queryClient = useQueryClient();
+  const updateItem = $api.useMutation("put", "/api/item/{item_id}");
+
+  const [customName, setCustomName] = useState(item.custom_name ?? "");
+  const [quantity, setQuantity] = useState(item.quantity ?? "");
+  const [quantityUnit, setQuantityUnit] = useState(item.quantity_unit ?? "");
+  const [notes, setNotes] = useState(item.notes ?? "");
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    updateItem.mutate(
+      {
+        params: { path: { item_id: item.id } },
+        body: {
+          custom_name: customName || null,
+          quantity: quantity || null,
+          quantity_unit: quantityUnit || null,
+          notes: notes || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/location/{location_id}/items"],
+          });
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>{m.edit_item_title()}</DialogTitle>
+            <DialogDescription>{m.edit_item_description()}</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>{m.label_name()}</Label>
+              <Input
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder={m.placeholder_name()}
+                autoFocus
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>{m.label_quantity()}</Label>
+                <Input
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder={m.placeholder_quantity()}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{m.label_unit()}</Label>
+                <Input
+                  value={quantityUnit}
+                  onChange={(e) => setQuantityUnit(e.target.value)}
+                  placeholder={m.placeholder_unit()}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{m.label_notes()}</Label>
+              <Input
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={m.placeholder_notes()}
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {m.button_cancel()}
+            </Button>
+            <Button type="submit" disabled={updateItem.isPending}>
+              {updateItem.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                m.button_save()
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function AddLocationDialog({
   open,
   onOpenChange,
@@ -313,9 +431,92 @@ function AddLocationDialog({
   );
 }
 
+function EditLocationDialog({
+  open,
+  onOpenChange,
+  location,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  location: Location;
+}) {
+  const queryClient = useQueryClient();
+  const updateLocation = $api.useMutation(
+    "put",
+    "/api/location/{location_id}",
+  );
+  const [name, setName] = useState(location.name);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    updateLocation.mutate(
+      {
+        params: { path: { location_id: location.id } },
+        body: { name: name.trim() },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: ["get", "/api/household/{household_id}/locations"],
+          });
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>{m.edit_location_title()}</DialogTitle>
+            <DialogDescription>
+              {m.edit_location_description()}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <Label>{m.label_name()}</Label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={m.location_name_placeholder()}
+              autoFocus
+            />
+          </div>
+
+          <DialogFooter className="mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {m.button_cancel()}
+            </Button>
+            <Button
+              type="submit"
+              disabled={updateLocation.isPending || !name.trim()}
+            >
+              {updateLocation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                m.button_save()
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ItemCard({ item }: { item: Item }) {
   const queryClient = useQueryClient();
   const deleteItem = $api.useMutation("delete", "/api/item/{item_id}");
+  const [showEdit, setShowEdit] = useState(false);
 
   const handleDelete = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -337,47 +538,68 @@ function ItemCard({ item }: { item: Item }) {
     : null;
 
   return (
-    <Card
-      size="sm"
-      className="group relative transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-    >
-      <div className="bg-gradient-to-br from-muted/80 to-muted/30 px-4 pb-3 pt-4">
-        <MapPin className="size-8 text-muted-foreground/50" />
-      </div>
-      <CardContent>
-        <h4 className="text-sm font-semibold leading-tight">{displayName}</h4>
-        {quantity && (
-          <Badge variant="secondary" className="mt-1.5">
-            {quantity}
-          </Badge>
-        )}
-        {item.notes && (
-          <p className="mt-1 text-xs italic text-muted-foreground/70">
-            {item.notes}
-          </p>
-        )}
-      </CardContent>
-
-      <Button
-        variant="destructive"
-        size="icon-xs"
-        onClick={handleDelete}
-        disabled={deleteItem.isPending}
-        className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100"
+    <>
+      <Card
+        size="sm"
+        className="group relative cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+        onClick={() => setShowEdit(true)}
       >
-        {deleteItem.isPending ? (
-          <Loader2 className="size-3 animate-spin" />
-        ) : (
-          <Trash2 className="size-3" />
-        )}
-      </Button>
-    </Card>
+        <div className="-mt-4 bg-gradient-to-br from-muted/80 to-muted/30 px-4 pb-3 pt-4">
+          <MapPin className="size-8 text-muted-foreground/50" />
+        </div>
+        <CardContent>
+          <h4 className="text-sm font-semibold leading-tight">{displayName}</h4>
+          {quantity && (
+            <Badge variant="secondary" className="mt-1.5">
+              {quantity}
+            </Badge>
+          )}
+          {item.notes && (
+            <p className="mt-1 text-xs italic text-muted-foreground/70">
+              {item.notes}
+            </p>
+          )}
+        </CardContent>
+
+        <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <Button
+            variant="secondary"
+            size="icon-xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowEdit(true);
+            }}
+          >
+            <Pencil className="size-3" />
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon-xs"
+            onClick={handleDelete}
+            disabled={deleteItem.isPending}
+          >
+            {deleteItem.isPending ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Trash2 className="size-3" />
+            )}
+          </Button>
+        </div>
+      </Card>
+
+      <EditItemDialog
+        open={showEdit}
+        onOpenChange={setShowEdit}
+        item={item}
+      />
+    </>
   );
 }
 
 function LocationSection({ location }: { location: Location }) {
   const queryClient = useQueryClient();
   const { icon: Icon, color } = locationStyle(location.name);
+  const [showEdit, setShowEdit] = useState(false);
   const deleteLocation = $api.useMutation(
     "delete",
     "/api/location/{location_id}",
@@ -423,6 +645,14 @@ function LocationSection({ location }: { location: Location }) {
         <Button
           variant="ghost"
           size="icon-sm"
+          onClick={() => setShowEdit(true)}
+          className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
+        >
+          <Pencil className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={handleDelete}
           disabled={deleteLocation.isPending}
           className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/loc:opacity-100"
@@ -451,6 +681,12 @@ function LocationSection({ location }: { location: Location }) {
           {m.no_items_yet()}
         </p>
       )}
+
+      <EditLocationDialog
+        open={showEdit}
+        onOpenChange={setShowEdit}
+        location={location}
+      />
     </section>
   );
 }

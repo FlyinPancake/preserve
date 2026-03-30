@@ -47,7 +47,8 @@ export interface paths {
         /** List locations for a household */
         get: operations["list_locations_for_household_handler"];
         put?: never;
-        post?: never;
+        /** Create a location for a household */
+        post: operations["create_location_for_household_handler"];
         delete?: never;
         options?: never;
         head?: never;
@@ -358,7 +359,7 @@ export interface components {
             /** Format: uuid */
             location_id: string;
             notes?: string | null;
-            quantity: string;
+            quantity?: string | null;
             quantity_unit?: string | null;
         };
         CreateLocation: {
@@ -391,7 +392,7 @@ export interface components {
             /** Format: uuid */
             location_id: string;
             notes?: string | null;
-            quantity: string;
+            quantity?: string | null;
             quantity_unit?: string | null;
             /** Format: date-time */
             updated_at: string;
@@ -424,7 +425,7 @@ export interface components {
             /** Format: uuid */
             location_id?: string | null;
             notes?: string | null;
-            quantity: string;
+            quantity?: string | null;
             quantity_unit?: string | null;
         };
         UpdateLocation: {
@@ -516,7 +517,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -798,7 +799,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1078,7 +1079,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1362,7 +1363,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1642,7 +1643,291 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Database constraint violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Unexpected database or IO error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Database unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+        };
+    };
+    create_location_for_household_handler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLocation"];
+            };
+        };
+        responses: {
+            /** @description Location created for household */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown & {
+                        /**
+                         * @description An optional human-readable description of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-detail]() for more information.
+                         */
+                        detail?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri identifying the specific instance of this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-instance]() for more information.
+                         */
+                        instance?: string;
+                        /**
+                         * Format: int32
+                         * @description An optional status code for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-status]() for more information.
+                         */
+                        status?: number;
+                        /**
+                         * @description An optional human-readable title for this problem.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-title]() for more information.
+                         */
+                        title?: string | null;
+                        /**
+                         * Format: uri
+                         * @description An optional uri describing the problem type.
+                         *
+                         *     See [https://www.rfc-editor.org/rfc/rfc9457.html#name-type]() for more information.
+                         */
+                        type?: string;
+                    };
+                };
+            };
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1921,7 +2206,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2200,7 +2485,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2479,7 +2764,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2758,7 +3043,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3040,7 +3325,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3320,7 +3605,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3604,7 +3889,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3882,7 +4167,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4160,7 +4445,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4442,7 +4727,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4722,7 +5007,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5006,7 +5291,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5284,7 +5569,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5564,7 +5849,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5846,7 +6131,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6126,7 +6411,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6410,7 +6695,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6692,7 +6977,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6970,7 +7255,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7250,7 +7535,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7530,7 +7815,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7814,7 +8099,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8094,7 +8379,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Database access denied */
+            /** @description Forbidden */
             403: {
                 headers: {
                     [name: string]: unknown;

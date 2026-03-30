@@ -8,7 +8,6 @@ use uuid::Uuid;
 pub struct CreateItem {
     pub location_id: Uuid,
     pub custom_name: Option<String>,
-    #[schema(value_type = String)]
     pub quantity: Option<Decimal>,
     pub quantity_unit: Option<String>,
     pub notes: Option<String>,
@@ -19,7 +18,6 @@ pub struct CreateItem {
 pub struct UpdateItem {
     pub location_id: Option<Uuid>,
     pub custom_name: Option<String>,
-    #[schema(value_type = String)]
     pub quantity: Option<Decimal>,
     pub quantity_unit: Option<String>,
     pub notes: Option<String>,
@@ -31,7 +29,6 @@ pub struct Item {
     pub id: Uuid,
     pub location_id: Uuid,
     pub custom_name: Option<String>,
-    #[schema(value_type = String)]
     pub quantity: Option<Decimal>,
     pub quantity_unit: Option<String>,
     pub notes: Option<String>,
