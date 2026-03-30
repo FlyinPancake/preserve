@@ -54,6 +54,11 @@
   "label_notes": "Notes",
   "label_color": "Color",
   "label_icon": "Icon",
+  "menu_theme": "Theme",
+  "menu_language": "Language",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "theme_system": "System",
 
   "placeholder_name": "e.g. Whole Milk",
   "placeholder_quantity": "e.g. 2",

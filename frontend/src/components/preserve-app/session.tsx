@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogIn, LogOut, Loader2, User2 } from "lucide-react";
+import {
+  Check,
+  LogIn,
+  LogOut,
+  Loader2,
+  Menu,
+  MonitorIcon,
+  MoonIcon,
+  SunIcon,
+  User2,
+} from "lucide-react";
 
-import { LocaleSelector } from "@/components/locale-selector";
-import { ThemeSelector } from "@/components/theme-selector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -17,10 +24,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { $api } from "@/lib/api/client";
 import { beginLogin } from "@/lib/api/auth";
+import { useTheme, type Theme } from "@/hooks/use-theme";
+import { getLocale, locales, setLocale } from "@/paraglide/runtime.js";
 import * as m from "@/paraglide/messages/_index.js";
 
 import {
@@ -29,29 +47,103 @@ import {
   type User,
 } from "@/components/preserve-app/shared";
 
+const themeOptions: Array<{
+  value: Theme;
+  icon: typeof SunIcon;
+  label: () => string;
+}> = [
+  { value: "light", icon: SunIcon, label: () => m.theme_light() },
+  { value: "dark", icon: MoonIcon, label: () => m.theme_dark() },
+  { value: "system", icon: MonitorIcon, label: () => m.theme_system() },
+];
+
+const localeFlags: Record<string, { flag: string; label: string }> = {
+  en: { flag: "🇬🇧", label: "English" },
+  hu: { flag: "🇭🇺", label: "Magyar" },
+};
+
 export function SessionControls({ user }: { user?: User }) {
+  const { theme, setTheme } = useTheme();
+  const currentLocale = getLocale();
+
   return (
-    <div className="flex items-center gap-2">
-      {user && (
-        <Badge
-          variant="outline"
-          className="hidden gap-1.5 px-3 py-1 sm:inline-flex"
-        >
-          <User2 className="size-3.5" />
-          {displayUserName(user)}
-        </Badge>
-      )}
-      <LocaleSelector />
-      <ThemeSelector />
-      {user && (
-        <form method="post" action="/auth/logout">
-          <Button type="submit" variant="outline" size="sm">
-            <LogOut className="size-4" />
-            {m.sign_out()}
-          </Button>
-        </form>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon-sm">
+          <Menu className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {user && (
+          <>
+            <DropdownMenuLabel className="flex items-center gap-2 font-normal">
+              <User2 className="size-3.5" />
+              {displayUserName(user)}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        )}
+
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {m.menu_theme()}
+        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          {themeOptions.map(({ value, icon: ThemeIcon, label }) => (
+            <DropdownMenuItem
+              key={value}
+              onClick={() => setTheme(value)}
+            >
+              <ThemeIcon className="size-4" />
+              {label()}
+              {theme === value && <Check className="ml-auto size-3.5" />}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {m.menu_language()}
+        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          {locales.map((locale) => {
+            const meta = localeFlags[locale] ?? {
+              flag: locale,
+              label: locale,
+            };
+            return (
+              <DropdownMenuItem
+                key={locale}
+                onClick={() => setLocale(locale)}
+              >
+                <span className="text-sm leading-none">{meta.flag}</span>
+                {meta.label}
+                {currentLocale === locale && (
+                  <Check className="ml-auto size-3.5" />
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
+
+        {user && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <form method="post" action="/auth/logout">
+                <button
+                  type="submit"
+                  className="flex w-full items-center gap-2"
+                >
+                  <LogOut className="size-4" />
+                  {m.sign_out()}
+                </button>
+              </form>
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
