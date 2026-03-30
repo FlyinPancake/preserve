@@ -1,14 +1,25 @@
-import { useState, type FormEvent, type MouseEvent } from "react";
+import { useReducer, useState, type FormEvent, type MouseEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
   MapPin,
+  Package,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +34,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -45,6 +61,16 @@ import {
   type User,
 } from "@/components/preserve-app/shared";
 
+interface AddItemForm {
+  creatingLocation: boolean;
+  newLocationName: string;
+  locationId: string;
+  customName: string;
+  quantity: string;
+  quantityUnit: string;
+  notes: string;
+}
+
 function AddItemDialog({
   open,
   onOpenChange,
@@ -64,36 +90,41 @@ function AddItemDialog({
     mutationFn: (name: string) => createLocationForHousehold(householdId, name),
   });
 
-  const [creatingLocation, setCreatingLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState("");
-  const [locationId, setLocationId] = useState(
-    defaultLocationId ?? locations[0]?.id ?? "",
+  const [form, updateForm] = useReducer(
+    (prev: AddItemForm, next: Partial<AddItemForm>) => ({ ...prev, ...next }),
+    {
+      creatingLocation: false,
+      newLocationName: "",
+      locationId: defaultLocationId ?? locations[0]?.id ?? "",
+      customName: "",
+      quantity: "",
+      quantityUnit: "",
+      notes: "",
+    },
   );
-  const [customName, setCustomName] = useState("");
-  const [quantity, setQuantity] = useState("");
-  const [quantityUnit, setQuantityUnit] = useState("");
-  const [notes, setNotes] = useState("");
 
   const handleLocationChange = (value: string) => {
     if (value === "__new__") {
-      setCreatingLocation(true);
+      updateForm({ creatingLocation: true });
       return;
     }
 
-    setLocationId(value);
+    updateForm({ locationId: value });
   };
 
   const handleCreateLocation = () => {
-    if (!newLocationName.trim()) return;
+    if (!form.newLocationName.trim()) return;
 
-    createLocation.mutate(newLocationName.trim(), {
+    createLocation.mutate(form.newLocationName.trim(), {
       onSuccess: (data) => {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: ["get", "/api/household/{household_id}/locations"],
         });
-        setLocationId(data.id);
-        setCreatingLocation(false);
-        setNewLocationName("");
+        updateForm({
+          locationId: data.id,
+          creatingLocation: false,
+          newLocationName: "",
+        });
       },
     });
   };
@@ -103,16 +134,16 @@ function AddItemDialog({
     createItem.mutate(
       {
         body: {
-          location_id: locationId,
-          custom_name: customName || null,
-          quantity: quantity || null,
-          quantity_unit: quantityUnit || null,
-          notes: notes || null,
+          location_id: form.locationId,
+          custom_name: form.customName || null,
+          quantity: form.quantity || null,
+          quantity_unit: form.quantityUnit || null,
+          notes: form.notes || null,
         },
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/location/{location_id}/items"],
           });
           onOpenChange(false);
@@ -133,15 +164,17 @@ function AddItemDialog({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>{m.label_location()}</Label>
-              {creatingLocation ? (
+              {form.creatingLocation ? (
                 <div className="flex gap-2">
                   <Input
-                    value={newLocationName}
-                    onChange={(e) => setNewLocationName(e.target.value)}
+                    value={form.newLocationName}
+                    onChange={(e) =>
+                      updateForm({ newLocationName: e.target.value })
+                    }
                     placeholder={m.new_location_placeholder()}
-                    autoFocus
                     onKeyDown={(e) => {
-                      if (e.key === "Escape") setCreatingLocation(false);
+                      if (e.key === "Escape")
+                        updateForm({ creatingLocation: false });
                     }}
                     className="flex-1"
                   />
@@ -150,7 +183,8 @@ function AddItemDialog({
                     size="sm"
                     onClick={handleCreateLocation}
                     disabled={
-                      createLocation.isPending || !newLocationName.trim()
+                      createLocation.isPending ||
+                      !form.newLocationName.trim()
                     }
                   >
                     {createLocation.isPending ? (
@@ -163,13 +197,16 @@ function AddItemDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setCreatingLocation(false)}
+                    onClick={() => updateForm({ creatingLocation: false })}
                   >
                     {m.button_cancel()}
                   </Button>
                 </div>
               ) : (
-                <Select value={locationId} onValueChange={handleLocationChange}>
+                <Select
+                  value={form.locationId}
+                  onValueChange={handleLocationChange}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={m.select_location()} />
                   </SelectTrigger>
@@ -189,8 +226,8 @@ function AddItemDialog({
             <div className="space-y-2">
               <Label>{m.label_name()}</Label>
               <Input
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
+                value={form.customName}
+                onChange={(e) => updateForm({ customName: e.target.value })}
                 placeholder={m.placeholder_name()}
               />
             </div>
@@ -199,16 +236,18 @@ function AddItemDialog({
               <div className="space-y-2">
                 <Label>{m.label_quantity()}</Label>
                 <Input
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
+                  value={form.quantity}
+                  onChange={(e) => updateForm({ quantity: e.target.value })}
                   placeholder={m.placeholder_quantity()}
                 />
               </div>
               <div className="space-y-2">
                 <Label>{m.label_unit()}</Label>
                 <Input
-                  value={quantityUnit}
-                  onChange={(e) => setQuantityUnit(e.target.value)}
+                  value={form.quantityUnit}
+                  onChange={(e) =>
+                    updateForm({ quantityUnit: e.target.value })
+                  }
                   placeholder={m.placeholder_unit()}
                 />
               </div>
@@ -217,8 +256,8 @@ function AddItemDialog({
             <div className="space-y-2">
               <Label>{m.label_notes()}</Label>
               <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                value={form.notes}
+                onChange={(e) => updateForm({ notes: e.target.value })}
                 placeholder={m.placeholder_notes()}
                 rows={3}
               />
@@ -278,7 +317,7 @@ function EditItemDialog({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/location/{location_id}/items"],
           });
           onOpenChange(false);
@@ -380,7 +419,7 @@ function AddLocationDialog({
 
     createLocation.mutate(name.trim(), {
       onSuccess: () => {
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: ["get", "/api/household/{household_id}/locations"],
         });
         onOpenChange(false);
@@ -444,10 +483,7 @@ function EditLocationDialog({
   location: Location;
 }) {
   const queryClient = useQueryClient();
-  const updateLocation = $api.useMutation(
-    "put",
-    "/api/location/{location_id}",
-  );
+  const updateLocation = $api.useMutation("put", "/api/location/{location_id}");
   const [name, setName] = useState(location.name);
 
   const handleSubmit = (e: FormEvent) => {
@@ -461,7 +497,7 @@ function EditLocationDialog({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/household/{household_id}/locations"],
           });
           onOpenChange(false);
@@ -516,20 +552,69 @@ function EditLocationDialog({
   );
 }
 
-function ItemCard({ item }: { item: Item }) {
+function DeleteConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  onConfirm,
+  isPending,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  onConfirm: () => void;
+  isPending: boolean;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{m.button_cancel()}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={onConfirm}
+            disabled={isPending}
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              m.button_delete()
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function ItemCard({
+  item,
+  locationColor,
+}: {
+  item: Item;
+  locationColor: string;
+}) {
   const queryClient = useQueryClient();
   const deleteItem = $api.useMutation("delete", "/api/item/{item_id}");
   const [showEdit, setShowEdit] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
 
-  const handleDelete = (e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleDelete = () => {
     deleteItem.mutate(
       { params: { path: { item_id: item.id } } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/location/{location_id}/items"],
           });
+          setShowDelete(false);
         },
       },
     );
@@ -544,11 +629,13 @@ function ItemCard({ item }: { item: Item }) {
     <>
       <Card
         size="sm"
-        className="group relative cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+        className="group relative cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
         onClick={() => setShowEdit(true)}
       >
-        <div className="-mt-4 bg-gradient-to-br from-muted/80 to-muted/30 px-4 pb-3 pt-4">
-          <MapPin className="size-8 text-muted-foreground/50" />
+        <div
+          className={`-mt-4 px-4 pb-3 pt-4 ${locationColor} bg-gradient-to-br from-current/10 to-current/5`}
+        >
+          <Package className="size-7 opacity-30" />
         </div>
         <CardContent>
           <h4 className="text-sm font-semibold leading-tight">{displayName}</h4>
@@ -558,51 +645,72 @@ function ItemCard({ item }: { item: Item }) {
             </Badge>
           )}
           {item.notes && (
-            <p className="mt-1 text-xs italic text-muted-foreground/70">
+            <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground/70">
               {item.notes}
             </p>
           )}
         </CardContent>
 
-        <div className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-          <Button
-            variant="secondary"
-            size="icon-xs"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowEdit(true);
-            }}
-          >
-            <Pencil className="size-3" />
-          </Button>
-          <Button
-            variant="destructive"
-            size="icon-xs"
-            onClick={handleDelete}
-            disabled={deleteItem.isPending}
-          >
-            {deleteItem.isPending ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <Trash2 className="size-3" />
-            )}
-          </Button>
+        <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="secondary"
+                size="icon-xs"
+                onClick={(e: MouseEvent<HTMLButtonElement>) => {
+                  e.stopPropagation();
+                  setShowEdit(true);
+                }}
+              >
+                <Pencil className="size-3" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{m.edit_item()}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="destructive"
+                size="icon-xs"
+                onClick={(e: MouseEvent<HTMLButtonElement>) => {
+                  e.stopPropagation();
+                  setShowDelete(true);
+                }}
+              >
+                <Trash2 className="size-3" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{m.delete_item()}</TooltipContent>
+          </Tooltip>
         </div>
       </Card>
 
-      <EditItemDialog
-        open={showEdit}
-        onOpenChange={setShowEdit}
-        item={item}
+      <EditItemDialog open={showEdit} onOpenChange={setShowEdit} item={item} />
+      <DeleteConfirmDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        title={m.delete_item_title()}
+        description={m.delete_item_description({ name: displayName })}
+        onConfirm={handleDelete}
+        isPending={deleteItem.isPending}
       />
     </>
   );
 }
 
-function LocationSection({ location }: { location: Location }) {
+function LocationSection({
+  location,
+  onAddItem,
+  searchQuery,
+}: {
+  location: Location;
+  onAddItem: (locationId: string) => void;
+  searchQuery: string;
+}) {
   const queryClient = useQueryClient();
   const { icon: Icon, color } = locationStyle(location.name);
   const [showEdit, setShowEdit] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const deleteLocation = $api.useMutation(
     "delete",
     "/api/location/{location_id}",
@@ -616,18 +724,39 @@ function LocationSection({ location }: { location: Location }) {
     },
   );
 
+  const query = searchQuery.toLowerCase();
+  const filteredItems = query
+    ? items?.filter(
+        (item) =>
+          item.custom_name?.toLowerCase().includes(query) ||
+          item.notes?.toLowerCase().includes(query),
+      )
+    : items;
+
   const handleDelete = () => {
     deleteLocation.mutate(
       { params: { path: { location_id: location.id } } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/household/{household_id}/locations"],
           });
+          setShowDelete(false);
         },
       },
     );
   };
+
+  // Hide entire section when searching and no items match
+  if (
+    query &&
+    !isLoading &&
+    items &&
+    items.length > 0 &&
+    (!filteredItems || filteredItems.length === 0)
+  ) {
+    return null;
+  }
 
   return (
     <section className="mb-10">
@@ -645,27 +774,47 @@ function LocationSection({ location }: { location: Location }) {
               : m.item_count({ count: items?.length ?? 0 })}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => setShowEdit(true)}
-          className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
-        >
-          <Pencil className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={handleDelete}
-          disabled={deleteLocation.isPending}
-          className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/loc:opacity-100"
-        >
-          {deleteLocation.isPending ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <Trash2 className="size-4" />
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onAddItem(location.id)}
+              className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
+            >
+              <Plus className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {m.add_item_to_location({ location: location.name })}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShowEdit(true)}
+              className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/loc:opacity-100"
+            >
+              <Pencil className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{m.edit_location()}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShowDelete(true)}
+              className="text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover/loc:opacity-100"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{m.delete_location()}</TooltipContent>
+        </Tooltip>
       </div>
 
       {isLoading ? (
@@ -673,22 +822,39 @@ function LocationSection({ location }: { location: Location }) {
           <Loader2 className="size-4 animate-spin" />
           {m.loading_items()}
         </div>
-      ) : items && items.length > 0 ? (
+      ) : filteredItems && filteredItems.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-          {items.map((item) => (
-            <ItemCard key={item.id} item={item} />
+          {filteredItems.map((item) => (
+            <ItemCard key={item.id} item={item} locationColor={color} />
           ))}
         </div>
       ) : (
-        <p className="py-6 text-center text-sm text-muted-foreground/60">
-          {m.no_items_yet()}
-        </p>
+        <div className="flex flex-col items-center gap-2 py-8">
+          <p className="text-sm text-muted-foreground/60">{m.no_items_yet()}</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => onAddItem(location.id)}
+          >
+            <Plus className="size-3.5" />
+            {m.add_item_button()}
+          </Button>
+        </div>
       )}
 
       <EditLocationDialog
         open={showEdit}
         onOpenChange={setShowEdit}
         location={location}
+      />
+      <DeleteConfirmDialog
+        open={showDelete}
+        onOpenChange={setShowDelete}
+        title={m.delete_location_title()}
+        description={m.delete_location_description({ name: location.name })}
+        onConfirm={handleDelete}
+        isPending={deleteLocation.isPending}
       />
     </section>
   );
@@ -704,6 +870,7 @@ export function HouseholdDashboard({
   user: User;
 }) {
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showAddLocationDialog, setShowAddLocationDialog] = useState(false);
   const [addLocationId, setAddLocationId] = useState<string | undefined>();
   const [search, setSearch] = useState("");
 
@@ -715,7 +882,7 @@ export function HouseholdDashboard({
 
   const hasLocations = !!locations && locations.length > 0;
 
-  const openAdd = (locationId?: string) => {
+  const openAddItem = (locationId?: string) => {
     setAddLocationId(locationId);
     setShowAddDialog(true);
   };
@@ -782,24 +949,50 @@ export function HouseholdDashboard({
           </div>
         ) : hasLocations ? (
           locations.map((location) => (
-            <LocationSection key={location.id} location={location} />
+            <LocationSection
+              key={location.id}
+              location={location}
+              onAddItem={openAddItem}
+              searchQuery={search}
+            />
           ))
         ) : (
-          <div className="py-16 text-center">
-            <p className="text-muted-foreground">{m.no_locations_yet()}</p>
+          <div className="flex flex-col items-center gap-4 py-20 text-center">
+            <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
+              <MapPin className="size-8 text-muted-foreground/50" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="font-heading text-lg font-semibold">
+                {m.empty_dashboard_title()}
+              </h3>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                {m.empty_dashboard_description()}
+              </p>
+            </div>
+            <Button onClick={() => setShowAddLocationDialog(true)}>
+              <Plus className="size-4" />
+              {m.empty_dashboard_cta()}
+            </Button>
           </div>
         )}
       </main>
 
-      <Button
-        size="icon-lg"
-        onClick={() => openAdd()}
-        className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/30 active:scale-95"
-      >
-        <Plus className="size-6" />
-      </Button>
+      {hasLocations && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              size="icon-lg"
+              onClick={() => openAddItem()}
+              className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/30 active:scale-95"
+            >
+              <Plus className="size-6" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="left">{m.add_item_title()}</TooltipContent>
+        </Tooltip>
+      )}
 
-      {hasLocations ? (
+      {hasLocations && (
         <AddItemDialog
           open={showAddDialog}
           onOpenChange={setShowAddDialog}
@@ -807,13 +1000,13 @@ export function HouseholdDashboard({
           locations={locations}
           defaultLocationId={addLocationId}
         />
-      ) : (
-        <AddLocationDialog
-          open={showAddDialog}
-          onOpenChange={setShowAddDialog}
-          householdId={household.id}
-        />
       )}
+
+      <AddLocationDialog
+        open={showAddLocationDialog}
+        onOpenChange={setShowAddLocationDialog}
+        householdId={household.id}
+      />
     </div>
   );
 }

@@ -52,7 +52,7 @@ function HouseholdCreationForm({
       { body: { name: name.trim() } },
       {
         onSuccess: (data) => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/household"],
           });
           setHouseholdId(data.id);
@@ -70,7 +70,7 @@ function HouseholdCreationForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={m.household_name_placeholder()}
-          autoFocus
+
         />
       </div>
 
@@ -235,7 +235,7 @@ function EditHouseholdDialog({
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["get", "/api/household"],
           });
           onOpenChange(false);
@@ -261,7 +261,7 @@ function EditHouseholdDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={m.household_name_placeholder()}
-              autoFocus
+    
             />
           </div>
 

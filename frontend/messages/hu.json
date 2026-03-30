@@ -64,5 +64,28 @@
   "loading_items": "Tételek betöltése...",
   "loading_locations": "Helyszínek betöltése...",
   "location_count": "{count} helyszín",
-  "item_count": "{count} tétel"
+  "item_count": "{count} tétel",
+
+  "delete_item_title": "Tétel törlése",
+  "delete_item_description": "Ez véglegesen eltávolítja a(z) \"{name}\" tételt a készletedből.",
+  "delete_location_title": "Helyszín törlése",
+  "delete_location_description": "Ez véglegesen eltávolítja a(z) \"{name}\" helyszínt és annak összes tételét.",
+  "button_delete": "Törlés",
+
+  "add_item_to_location": "Tétel hozzáadása: {location}",
+  "edit_location": "Helyszín szerkesztése",
+  "delete_location": "Helyszín törlése",
+  "edit_item": "Tétel szerkesztése",
+  "delete_item": "Tétel törlése",
+
+  "empty_location_hint": "Nyomd meg a + gombot az első tétel hozzáadásához.",
+  "empty_dashboard_title": "A készleted üres",
+  "empty_dashboard_description": "Hozz létre egy helyszínt, mint Hűtő, Fagyasztó vagy Kamra, hogy elkezdhesd a tételek nyomon követését.",
+  "empty_dashboard_cta": "Első helyszín létrehozása",
+
+  "error_session_title": "Nem sikerült betölteni a munkamenetet",
+  "error_session_description": "A felület nem tudta megállapítani, hogy be vagy-e jelentkezve.",
+  "error_households_title": "Nem sikerült betölteni a háztartásokat",
+  "error_households_description": "A munkameneted aktív, de a háztartások listája nem tölthető be.",
+  "button_try_again": "Próbáld újra"
 }

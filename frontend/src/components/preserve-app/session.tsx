@@ -123,7 +123,7 @@ export function NamePromptDialog({ user }: { user: User }) {
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+          void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
           setOpen(false);
         },
       },
@@ -147,7 +147,7 @@ export function NamePromptDialog({ user }: { user: User }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={m.name_prompt_placeholder()}
-              autoFocus
+
             />
           </div>
 

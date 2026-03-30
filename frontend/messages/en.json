@@ -72,5 +72,28 @@
   "loading_locations": "Loading locations...",
 
   "location_count": "{count} locations",
-  "item_count": "{count} items"
+  "item_count": "{count} items",
+
+  "delete_item_title": "Delete Item",
+  "delete_item_description": "This will permanently remove \"{name}\" from your inventory.",
+  "delete_location_title": "Delete Location",
+  "delete_location_description": "This will permanently remove \"{name}\" and all its items.",
+  "button_delete": "Delete",
+
+  "add_item_to_location": "Add item to {location}",
+  "edit_location": "Edit location",
+  "delete_location": "Delete location",
+  "edit_item": "Edit item",
+  "delete_item": "Delete item",
+
+  "empty_location_hint": "Tap the + button to add your first item here.",
+  "empty_dashboard_title": "Your inventory is empty",
+  "empty_dashboard_description": "Create a location like Fridge, Freezer, or Pantry to start tracking your items.",
+  "empty_dashboard_cta": "Create your first location",
+
+  "error_session_title": "Unable to load session",
+  "error_session_description": "The frontend could not determine whether you are signed in.",
+  "error_households_title": "Unable to load households",
+  "error_households_description": "Your session is active, but the household list could not be loaded.",
+  "button_try_again": "Try again"
 }

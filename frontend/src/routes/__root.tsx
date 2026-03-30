@@ -1,6 +1,7 @@
 import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const queryClient = new QueryClient();
 
@@ -25,9 +26,11 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
-      <HeadContent />
-      <Outlet />
-      <TanStackRouterDevtools position="bottom-right" />
+      <TooltipProvider delayDuration={300}>
+        <HeadContent />
+        <Outlet />
+        <TanStackRouterDevtools position="bottom-right" />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

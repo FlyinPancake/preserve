@@ -33,7 +33,7 @@ outputs = ["frontend/dist/**"]
 
 [tasks.dev-frontend]
 dir = "frontend"
-run = "bun run dev"
+run = "bun run dev --host 0.0.0.0"
 
 [tasks.dev]
 depends = ["dev-backend", "dev-frontend"]

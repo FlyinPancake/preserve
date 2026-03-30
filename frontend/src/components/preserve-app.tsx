@@ -13,6 +13,7 @@ import {
   AuthRequiredScreen,
   NamePromptDialog,
 } from "@/components/preserve-app/session";
+import * as m from "@/paraglide/messages/_index.js";
 
 // --- Root Component ---
 
@@ -51,13 +52,13 @@ export function PreserveApp() {
         <Card className="w-full max-w-md">
           <CardContent className="space-y-4 p-6 text-center">
             <h1 className="font-heading text-xl font-semibold">
-              Unable to load session
+              {m.error_session_title()}
             </h1>
             <p className="text-sm text-muted-foreground">
-              The frontend could not determine whether you are signed in.
+              {m.error_session_description()}
             </p>
             <Button onClick={() => currentUserQuery.refetch()}>
-              Try again
+              {m.button_try_again()}
             </Button>
           </CardContent>
         </Card>
@@ -85,21 +86,20 @@ export function PreserveApp() {
         <Card className="w-full max-w-md">
           <CardContent className="space-y-4 p-6 text-center">
             <h1 className="font-heading text-xl font-semibold">
-              Unable to load households
+              {m.error_households_title()}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Your session is active, but the household list could not be
-              loaded.
+              {m.error_households_description()}
             </p>
             <div className="flex justify-center gap-2">
               <Button
                 variant="outline"
                 onClick={() => householdsQuery.refetch()}
               >
-                Try again
+                {m.button_try_again()}
               </Button>
               <form method="post" action="/auth/logout">
-                <Button type="submit">Sign out</Button>
+                <Button type="submit">{m.sign_out()}</Button>
               </form>
             </div>
           </CardContent>
