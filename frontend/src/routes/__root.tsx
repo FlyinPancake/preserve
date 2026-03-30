@@ -1,12 +1,14 @@
-import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Outlet } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useLocale } from "@/hooks/use-locale";
 
-const queryClient = new QueryClient();
+export interface RouterContext {
+  queryClient: QueryClient;
+}
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       {
@@ -28,12 +30,10 @@ function RootComponent() {
   const { locale } = useLocale();
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={300} key={locale}>
-        <HeadContent />
-        <Outlet />
-        <TanStackRouterDevtools position="bottom-right" />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <TooltipProvider delayDuration={300} key={locale}>
+      <HeadContent />
+      <Outlet />
+      <TanStackRouterDevtools position="bottom-right" />
+    </TooltipProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Home, Loader2, MapPin, Pencil, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,6 @@ import {
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { $api } from "@/lib/api/client";
-import { useHouseholdId } from "@/hooks/use-household";
 import * as m from "@/paraglide/messages/_index.js";
 
 import { SessionControls } from "@/components/preserve-app/session";
@@ -41,7 +41,7 @@ function HouseholdCreationForm({
   submitLabel?: string;
 }) {
   const queryClient = useQueryClient();
-  const { setHouseholdId } = useHouseholdId();
+  const navigate = useNavigate();
   const createHousehold = $api.useMutation("post", "/api/household");
 
   const form = useForm({
@@ -56,9 +56,12 @@ function HouseholdCreationForm({
             void queryClient.invalidateQueries({
               queryKey: ["get", "/api/household"],
             });
-            setHouseholdId(data.id);
             form.reset();
             onCreated?.();
+            void navigate({
+              to: "/$householdId",
+              params: { householdId: data.id },
+            });
           },
         },
       );
@@ -328,7 +331,7 @@ export function HouseholdPicker({
   households: Household[];
   user: User;
 }) {
-  const { setHouseholdId } = useHouseholdId();
+  const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
 
   if (households.length === 0) {
@@ -358,7 +361,12 @@ export function HouseholdPicker({
                   key={household.id}
                   variant="outline"
                   className="w-full justify-start gap-2"
-                  onClick={() => setHouseholdId(household.id)}
+                  onClick={() =>
+                    void navigate({
+                      to: "/$householdId",
+                      params: { householdId: household.id },
+                    })
+                  }
                 >
                   <Home className="size-4" />
                   {household.name}
@@ -389,7 +397,7 @@ export function HouseholdSwitcher({
   current: Household;
   households: Household[];
 }) {
-  const { setHouseholdId } = useHouseholdId();
+  const navigate = useNavigate();
   const [showCreate, setShowCreate] = useState(false);
   const [editHousehold, setEditHousehold] = useState<Household | null>(null);
   const [open, setOpen] = useState(false);
@@ -422,7 +430,10 @@ export function HouseholdSwitcher({
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setHouseholdId(household.id);
+                  void navigate({
+                    to: "/$householdId",
+                    params: { householdId: household.id },
+                  });
                   setOpen(false);
                 }}
                 className={`flex flex-1 justify-start gap-2 px-2.5 py-2 text-sm ${
