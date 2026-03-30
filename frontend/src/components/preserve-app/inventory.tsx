@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -215,10 +216,11 @@ function AddItemDialog({
 
             <div className="space-y-2">
               <Label>{m.label_notes()}</Label>
-              <Input
+              <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={m.placeholder_notes()}
+                rows={3}
               />
             </div>
           </div>
@@ -326,10 +328,11 @@ function EditItemDialog({
 
             <div className="space-y-2">
               <Label>{m.label_notes()}</Label>
-              <Input
+              <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={m.placeholder_notes()}
+                rows={3}
               />
             </div>
           </div>

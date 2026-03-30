@@ -20,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
 import { $api } from "@/lib/api/client";
 import { useHouseholdId } from "@/hooks/use-household";
 import * as m from "@/paraglide/messages/_index.js";
@@ -366,14 +367,15 @@ export function HouseholdSwitcher({
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-full gap-1.5 bg-muted/60 px-3 py-1.5 text-xs font-medium hover:bg-muted"
           >
             <Home className="size-3.5" />
             {current.name}
             <ChevronDown className="size-3 text-muted-foreground" />
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-48 p-1">
           {households.map((household) => (
@@ -385,43 +387,46 @@ export function HouseholdSwitcher({
                   : "text-foreground hover:bg-muted"
               }`}
             >
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setHouseholdId(household.id);
                   setOpen(false);
                 }}
-                className={`flex flex-1 items-center gap-2 px-2.5 py-2 text-sm ${
+                className={`flex flex-1 justify-start gap-2 px-2.5 py-2 text-sm ${
                   household.id === current.id ? "font-medium" : ""
                 }`}
               >
                 <Home className="size-3.5 shrink-0" />
                 {household.name}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => {
                   setEditHousehold(household);
                   setOpen(false);
                 }}
-                className="mr-1 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/row:opacity-100"
+                className="mr-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/row:opacity-100"
               >
                 <Pencil className="size-3" />
-              </button>
+              </Button>
             </div>
           ))}
-          <div className="my-1 h-px bg-border" />
-          <button
-            type="button"
+          <Separator className="my-1" />
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setShowCreate(true);
               setOpen(false);
             }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="w-full justify-start gap-2 px-2.5 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <Plus className="size-3.5 shrink-0" />
             {m.new_household()}
-          </button>
+          </Button>
         </PopoverContent>
       </Popover>
 

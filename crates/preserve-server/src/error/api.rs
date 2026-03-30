@@ -79,6 +79,7 @@ impl ApiError {
     }
 
     fn problem_details(&self) -> ProblemDetails {
+        tracing::warn!(?self);
         match &self.0 {
             AppError::DbGeneric(_) => ProblemDetails::from_status_code(self.status_code())
                 .with_type(Uri::from_static("/problems/database/error"))

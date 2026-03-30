@@ -4,6 +4,7 @@ import { LogIn, LogOut, Loader2, User2 } from "lucide-react";
 
 import { LocaleSelector } from "@/components/locale-selector";
 import { ThemeSelector } from "@/components/theme-selector";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -80,9 +81,9 @@ export function AuthRequiredScreen({
             </div>
 
             {errorMessage && (
-              <div className="rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                {errorMessage}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
             )}
 
             <Button className="w-full" size="lg" onClick={beginLogin}>
