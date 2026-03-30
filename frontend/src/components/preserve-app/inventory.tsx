@@ -436,31 +436,37 @@ function EditItemDialog({
             </form.Field>
           </div>
 
-          <DialogFooter className="mt-6">
+          <div className="mt-6 flex flex-col gap-3">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => onOpenChange(false)}
+              >
+                {m.button_cancel()}
+              </Button>
+              <Button
+                type="submit"
+                className="flex-1"
+                disabled={updateItem.isPending}
+              >
+                {updateItem.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  m.button_save()
+                )}
+              </Button>
+            </div>
             <Button
               type="button"
               variant="destructive"
               onClick={() => setShowDelete(true)}
-              className="mr-auto"
             >
               <Trash2 className="size-4" />
               {m.button_delete()}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {m.button_cancel()}
-            </Button>
-            <Button type="submit" disabled={updateItem.isPending}>
-              {updateItem.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                m.button_save()
-              )}
-            </Button>
-          </DialogFooter>
+          </div>
         </form>
 
         <DeleteConfirmDialog
@@ -730,38 +736,41 @@ function EditLocationDialog({
             </div>
           </div>
 
-          <DialogFooter className="mt-6">
+          <div className="mt-6 flex flex-col gap-3">
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => onOpenChange(false)}
+              >
+                {m.button_cancel()}
+              </Button>
+              <form.Subscribe selector={(state) => state.values.name}>
+                {(name) => (
+                  <Button
+                    type="submit"
+                    className="flex-1"
+                    disabled={updateLocation.isPending || !name.trim()}
+                  >
+                    {updateLocation.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      m.button_save()
+                    )}
+                  </Button>
+                )}
+              </form.Subscribe>
+            </div>
             <Button
               type="button"
               variant="destructive"
               onClick={() => setShowDelete(true)}
-              className="mr-auto"
             >
               <Trash2 className="size-4" />
               {m.button_delete()}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {m.button_cancel()}
-            </Button>
-            <form.Subscribe selector={(state) => state.values.name}>
-              {(name) => (
-                <Button
-                  type="submit"
-                  disabled={updateLocation.isPending || !name.trim()}
-                >
-                  {updateLocation.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    m.button_save()
-                  )}
-                </Button>
-              )}
-            </form.Subscribe>
-          </DialogFooter>
+          </div>
         </form>
 
         <DeleteConfirmDialog
@@ -1047,14 +1056,26 @@ export function HouseholdDashboard({
             </p>
           </div>
 
-          <div className="relative mt-5 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={m.search_placeholder()}
-              className="h-11 rounded-2xl pl-10 shadow-sm"
-            />
+          <div className="mt-5 flex items-center gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={m.search_placeholder()}
+                className="h-11 rounded-2xl pl-10 shadow-sm"
+              />
+            </div>
+            {hasLocations && (
+              <Button
+                size="lg"
+                onClick={() => openAddItem()}
+                className="h-11 shrink-0 rounded-2xl shadow-sm"
+              >
+                <Plus className="size-4" />
+                <span className="hidden sm:inline">{m.add_item_title()}</span>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -1077,14 +1098,28 @@ export function HouseholdDashboard({
             {m.loading_locations()}
           </div>
         ) : hasLocations ? (
-          locations.map((location) => (
-            <LocationSection
-              key={location.id}
-              location={location}
-              onAddItem={openAddItem}
-              searchQuery={search}
-            />
-          ))
+          <>
+            {locations.map((location) => (
+              <LocationSection
+                key={location.id}
+                location={location}
+                onAddItem={openAddItem}
+                searchQuery={search}
+              />
+            ))}
+
+            <div className="flex justify-center pt-4 pb-8">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => setShowAddLocationDialog(true)}
+              >
+                <Plus className="size-3.5" />
+                {m.add_location()}
+              </Button>
+            </div>
+          </>
         ) : (
           <div className="flex flex-col items-center gap-4 py-20 text-center">
             <div className="flex size-16 items-center justify-center rounded-2xl bg-muted">
@@ -1105,21 +1140,6 @@ export function HouseholdDashboard({
           </div>
         )}
       </main>
-
-      {hasLocations && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              size="icon-lg"
-              onClick={() => openAddItem()}
-              className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg shadow-primary/25 transition-all hover:scale-105 hover:shadow-xl hover:shadow-primary/30 active:scale-95"
-            >
-              <Plus className="size-6" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="left">{m.add_item_title()}</TooltipContent>
-        </Tooltip>
-      )}
 
       {hasLocations && (
         <AddItemDialog

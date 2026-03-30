@@ -97,6 +97,7 @@
   "empty_dashboard_title": "Your inventory is empty",
   "empty_dashboard_description": "Create a location like Fridge, Freezer, or Pantry to start tracking your items.",
   "empty_dashboard_cta": "Create your first location",
+  "add_location": "Add Location",
 
   "error_session_title": "Unable to load session",
   "error_session_description": "The frontend could not determine whether you are signed in.",

@@ -37,8 +37,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { $api } from "@/lib/api/client";
 import { beginLogin } from "@/lib/api/auth";
+import { useLocale } from "@/hooks/use-locale";
 import { useTheme, type Theme } from "@/hooks/use-theme";
-import { getLocale, locales, setLocale } from "@/paraglide/runtime.js";
+import { locales } from "@/paraglide/runtime.js";
 import * as m from "@/paraglide/messages/_index.js";
 
 import {
@@ -64,7 +65,7 @@ const localeFlags: Record<string, { flag: string; label: string }> = {
 
 export function SessionControls({ user }: { user?: User }) {
   const { theme, setTheme } = useTheme();
-  const currentLocale = getLocale();
+  const { locale: currentLocale, setLocale } = useLocale();
 
   return (
     <DropdownMenu>

@@ -89,6 +89,7 @@
   "empty_dashboard_title": "A készleted üres",
   "empty_dashboard_description": "Hozz létre egy helyszínt, mint Hűtő, Fagyasztó vagy Kamra, hogy elkezdhesd a tételek nyomon követését.",
   "empty_dashboard_cta": "Első helyszín létrehozása",
+  "add_location": "Helyszín hozzáadása",
 
   "error_session_title": "Nem sikerült betölteni a munkamenetet",
   "error_session_description": "A felület nem tudta megállapítani, hogy be vagy-e jelentkezve.",
